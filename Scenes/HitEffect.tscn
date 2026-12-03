@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://bej0hwj8mo0ha"]
+
+[ext_resource type="Script" uid="uid://dm3u6mvevlw2f" path="res://Scenes/HitEffect.gd" id="1_gnjlb"]
+
+[node name="HitEffect" type="Node2D" unique_id=2107916144]
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=554581570]
+color = Color(0.23529412, 1, 1, 1)
+polygon = PackedVector2Array(0, -30, 8, -8, 30, 0, 8, 8, 0, 30, -8, 8, -30, 0, -8, -8)
+script = ExtResource("1_gnjlb")

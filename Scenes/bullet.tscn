@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://dfmauqebd8p4k"]
+
+[ext_resource type="Script" uid="uid://lk50j24di44" path="res://Scenes/bullet.gd" id="1_xjght"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_4mw4s"]
+
+[node name="Bullet" type="Area2D" unique_id=1354263176]
+script = ExtResource("1_xjght")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=810091886]
+scale = Vector2(16, 6)
+shape = SubResource("RectangleShape2D_4mw4s")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=261752592]
+color = Color(1, 1, 0, 1)
+polygon = PackedVector2Array(-8, -3, 8, -3, 8, 3, -8, 3)
