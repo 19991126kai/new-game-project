@@ -5,7 +5,8 @@ AI コーディングアシスタント（Codex、ChatGPT、Claude Code など�
 
 ## プロジェクト概要
 
-- Godot Engine 4.7（GDScript、標準版）の 2D アクションゲーム
+- Godot Engine 4.7（GDScript、標準版）の、サイバーパンクなローグライク 2D アクションゲーム（横スクロール）
+- 目標は Steam での配信。ゲームの方針は `Docs/concept.md` を参照し、機能を提案・実装するときはそれに沿うこと
 - レンダラー：Forward Plus
 - メインシーン：`Main.tscn`
 - 主なスクリプト
@@ -27,6 +28,7 @@ AI コーディングアシスタント（Codex、ChatGPT、Claude Code など�
 ## 触ってはいけないもの・注意点
 
 - `.godot/` はキャッシュ。読まない・編集しない・コミットしない
+- `Docs/` は企画資料で、`.gdignore` により Godot からは無視される。ゲームで使う素材は `Docs/` ではなく `Assets/` に置く
 - `*.uid` と `*.import` は Godot が管理するファイル。手で編集せず、削除もしない
 - `.tscn` を直接編集するときは、`ext_resource` の `uid` やノードのパスを壊さないよう最小限の変更にする。大きな変更はエディタで行うよう人間に提案する
 - `project.godot` の入力設定やシーン構造を変える場合は、変更前に人間に確認する
