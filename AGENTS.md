@@ -18,12 +18,58 @@ AI コーディングアシスタント（Codex、ChatGPT、Claude Code など�
 
 ## コーディング規約
 
-- GDScript は Godot 4 の書き方を使う（`@onready`、`@export`、`signal`、`create_tween()` など）。Godot 3 の書き方（`onready var`、`yield` など）は使わない
-- インデントはタブ
-- 調整用の数値はスクリプト先頭に `const` で定義する（既存コードに合わせる）
-- コメントは日本語でよい
-- スクリプトのファイルは UTF-8（BOM なし）、改行は LF で保存する
-- 入力は `project.godot` の入力アクション名（`move_left`、`move_right`、`jump`、`dash`、`attack`、`shoot`）を使い、キーを直接書かない
+人間・AI 共通のルール。ここにない細かい書き方は [Godot 公式の GDScript スタイルガイド](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_styleguide.html) に従う。既存のコードで守れていないところは、そのファイルを触るついでに直していく。
+
+### 基本
+
+- Godot 4 の書き方を使う（`@onready`、`@export`、`signal`、`create_tween()` など）。Godot 3 の書き方（`onready var`、`yield` など）は使わない
+- インデントはタブ。ファイルは UTF-8（BOM なし）、改行は LF
+- 入力は `project.godot` の入力アクション名（`move_left`、`move_right`、`jump`、`dash`、`attack`、`shoot`）を使い、キーを直接書かない（コントローラー対応のため）
+- 動作確認用の `print` はコミット前に消す
+
+### 型を書く
+
+変数・引数・戻り値には型を付ける。書き間違いを Godot が実行前に見つけてくれる。
+
+```gdscript
+var hp: int = 5
+var direction := 1.0  # 右辺から型が明らかなら := でよい
+func take_damage(damage: int) -> void:
+```
+
+### 名前の付け方
+
+| 種類 | 書き方 | 例 |
+| --- | --- | --- |
+| 定数 | 大文字のスネークケース | `DASH_SPEED` |
+| 変数・関数・シグナル | 小文字のスネークケース | `max_hp`、`take_damage()`、`defeated` |
+| ノード名・クラス名 | パスカルケース | `Player`、`HitEffect` |
+| ファイル名・フォルダ名 | 小文字のスネークケース | `camera_shake.gd` |
+
+- 値が変わるものは定数にしない。例：強化で増える最大 HP は `MAX_HP` ではなく `max_hp`
+- ファイル名のルールは新しく作るファイルから適用する。既存ファイルの名前を変えるときは、参照が壊れないよう Godot エディタ上で行う
+
+### 数値の直書きをしない
+
+調整用の数値（速さ、時間、ダメージ、範囲など）は、スクリプト先頭に `const` で名前を付けて定義する。エディタから調整したい値は `@export` でよい。
+
+### 作りの方針
+
+- スクリプトの間のやりとりはシグナルで行い、他のスクリプトの変数を直接読み書きしない
+- スキル・アイテムの中身はデータ（Resource など）として定義し、1 つごとに関数を作らない。追加が「データを 1 つ足すだけ」になるようにする
+
+### コメント
+
+- 処理のまとまりの見出しは `# ダッシュ` のように `#` 1 つで書き、前に空行を入れる。`# =====` の飾りや `#region` は使わない
+- 外から呼ばれる関数と、調整用の定数・変数には、すぐ上に `##`（ドキュメントコメント）で説明を書く。エディタでマウスを乗せると説明が出る。中だけで使う小さな関数は省いてよい
+
+```gdscript
+## ダッシュ中の移動速度（ピクセル/秒）
+const DASH_SPEED: float = 850.0
+
+## ダメージを受ける。無敵時間中は何もしない。[param damage] は受けるダメージ量
+func take_damage(damage: int) -> void:
+```
 
 ## 触ってはいけないもの・注意点
 
