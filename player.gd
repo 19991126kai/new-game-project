@@ -4,6 +4,9 @@ extends CharacterBody2D
 const SPEED = 300.0
 const JUMP_VELOCITY = -400.0
 const GRAVITY = 980.0
+const MOVE_SPEED_UPGRADE_MULTIPLIER = 1.1
+
+var move_speed = SPEED
 var facing_direction = 1
 
 # ダッシュ
@@ -106,9 +109,9 @@ func _physics_process(delta):
 		if Input.is_action_just_pressed("jump") and is_on_floor():
 			velocity.y = JUMP_VELOCITY
 		if direction != 0.0:
-			velocity.x = direction * SPEED
+			velocity.x = direction * move_speed
 		else:
-			velocity.x = move_toward(velocity.x, 0.0, SPEED)
+			velocity.x = move_toward(velocity.x, 0.0, move_speed)
 
 	move_and_slide()
 
@@ -339,3 +342,9 @@ func upgrade_attack():
 	print("攻撃強化！")
 	print("近接攻撃力：", melee_damage)
 	print("銃撃攻撃力：", bullet_damage)
+
+func upgrade_move_speed():
+	move_speed *= MOVE_SPEED_UPGRADE_MULTIPLIER
+
+	print("機動強化！")
+	print("移動速度：", move_speed)

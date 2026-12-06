@@ -284,9 +284,8 @@ func select_upgrade(upgrade_id: int):
 			print("耐久強化を選択")
 
 		3:
+			player.upgrade_move_speed()
 			print("機動強化を選択")
-
-	resume_game()
 
 	resume_game()
 
