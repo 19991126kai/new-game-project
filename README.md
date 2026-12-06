@@ -50,6 +50,8 @@ Docs/                企画・設計の資料（Godot には読み込まれな�
 
 ## Git の運用ルール
 
+ブランチ名・コミットメッセージ・プルリクエストの書き方は、[AGENTS.md の「Git」](AGENTS.md#git) にまとめています（人間・AI 共通）。
+
 - 画像（png / jpg / webp など）、音声（wav / ogg / mp3）、動画（ogv / mp4 / webm）は **Git LFS** で管理しています。
   設定は `.gitattributes` にあり、`git add` するだけで自動的に LFS に入ります。
 - `.godot/` はエディタのキャッシュなのでコミットしません（`.gitignore` で除外済み）。
