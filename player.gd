@@ -40,6 +40,14 @@ var shoot_cooldown_time = 0.0
 const MUZZLE_FLASH_DURATION = 0.08
 var muzzle_flash_time = 0.0
 
+# クールダウン強化設定
+const COOLDOWN_UPGRADE_MULTIPLIER = 0.9
+
+# クールダウンの下限
+const MIN_SHOOT_COOLDOWN = 0.1
+const MIN_ATTACK_COOLDOWN = 0.2
+const MIN_DASH_COOLDOWN = 0.2
+
 # HP・無敵時間
 var MAX_HP = 5
 const INVINCIBLE_DURATION = 3.0
@@ -56,6 +64,11 @@ var original_color: Color
 @onready var dash_sprite = $DashSprite
 @onready var attack_sprite = $AttackSprite
 @onready var animation_player = $AnimationPlayer
+
+# 強化によって変化するクールダウン
+var shoot_cooldown = SHOOT_COOLDOWN
+var attack_cooldown = ATTACK_COOLDOWN
+var dash_cooldown = DASH_COOLDOWN
 
 func _ready():
 	add_to_group("player")
@@ -91,7 +104,7 @@ func _physics_process(delta):
 	if Input.is_action_just_pressed("dash") and not is_dashing and dash_cooldown_time <= 0.0:
 		is_dashing = true
 		dash_time = DASH_DURATION
-		dash_cooldown_time = DASH_COOLDOWN
+		dash_cooldown_time = dash_cooldown
 		afterimage_timer = 0.0
 		dash_sprite.frame = 0
 		dash_sprite.play("dash")
@@ -119,7 +132,7 @@ func _physics_process(delta):
 	attack_area.position.x = facing_direction * 40
 	if Input.is_action_just_pressed("attack") and attack_cooldown_time <= 0.0:
 		attack_time = ATTACK_DURATION
-		attack_cooldown_time = ATTACK_COOLDOWN
+		attack_cooldown_time = attack_cooldown
 		attack_visual.visible = true
 
 		is_attacking = true
@@ -134,7 +147,7 @@ func _physics_process(delta):
 
 	# 銃撃
 	if Input.is_action_just_pressed("shoot") and shoot_cooldown_time <= 0.0:
-		shoot_cooldown_time = SHOOT_COOLDOWN
+		shoot_cooldown_time = shoot_cooldown
 		shoot_bullet()
 
 	# このフレームの状態を反映して表示を切り替える
@@ -348,3 +361,25 @@ func upgrade_move_speed():
 
 	print("機動強化！")
 	print("移動速度：", move_speed)
+
+
+# 連射強化
+func upgrade_shoot_speed():
+	shoot_cooldown = max(
+		shoot_cooldown * COOLDOWN_UPGRADE_MULTIPLIER,
+		MIN_SHOOT_COOLDOWN
+	)
+
+# 近接高速化
+func upgrade_attack_speed():
+	attack_cooldown = max(
+		attack_cooldown * COOLDOWN_UPGRADE_MULTIPLIER,
+		MIN_ATTACK_COOLDOWN
+	)
+
+# ダッシュ強化
+func upgrade_dash_speed():
+	dash_cooldown = max(
+		dash_cooldown * COOLDOWN_UPGRADE_MULTIPLIER,
+		MIN_DASH_COOLDOWN
+	)

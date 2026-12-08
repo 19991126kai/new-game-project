@@ -41,6 +41,24 @@ var spawn_positions = [
 	Vector2(950, 414)
 ]
 
+
+# =========================
+# 強化候補
+# =========================
+
+const UPGRADE_CHOICE_COUNT = 3
+
+const UPGRADE_POOL = [
+	{"id": 1, "name": "攻撃強化"},
+	{"id": 2, "name": "耐久強化"},
+	{"id": 3, "name": "機動強化"},
+	{"id": 4, "name": "連射強化"},
+	{"id": 5, "name": "近接高速化"},
+	{"id": 6, "name": "ダッシュ強化"}
+]
+
+var current_upgrades: Array = []
+
 # =========================
 # 経験値システム
 # =========================
@@ -65,15 +83,19 @@ func _ready():
 	game_over_label.visible = false
 	retry_label.visible = false
 	level_up_panel.visible = false
+
+	# 強化ボタンの接続
 	upgrade_button_1.pressed.connect(
-		func(): select_upgrade(1)
+		func(): select_upgrade_slot(0)
 	)
+
 	upgrade_button_2.pressed.connect(
-		func(): select_upgrade(2)
-				)
+		func(): select_upgrade_slot(1)
+	)
+
 	upgrade_button_3.pressed.connect(
-		func(): select_upgrade(3)
-					)
+		func(): select_upgrade_slot(2)
+	)
 
 	create_exp_label()
 	update_kill_label()
@@ -156,6 +178,10 @@ func gain_exp(amount):
 
 func show_level_up_panel():
 	is_selecting_upgrade = true
+
+	# 強化候補をランダム抽選
+	generate_upgrade_choices()
+
 	level_up_panel.visible = true
 
 	# プレイヤーを停止
@@ -268,6 +294,7 @@ func spawn_enemy():
 	add_child(enemy)
 	enemy.global_position = spawn_pos
 	
+
 func select_upgrade(upgrade_id: int):
 	if not is_selecting_upgrade:
 		return
@@ -287,7 +314,20 @@ func select_upgrade(upgrade_id: int):
 			player.upgrade_move_speed()
 			print("機動強化を選択")
 
+		4:
+			player.upgrade_shoot_speed()
+
+		5:
+			player.upgrade_attack_speed()
+
+		6:
+			player.upgrade_dash_speed()
+
+		_:
+			return
+
 	resume_game()
+
 
 
 func resume_game():
@@ -304,3 +344,34 @@ func resume_game():
 			enemy.set_physics_process(true)
 
 	print("ゲーム再開")
+
+# =========================
+# 強化候補のランダム抽選
+# =========================
+
+func generate_upgrade_choices():
+	var pool = UPGRADE_POOL.duplicate()
+
+	# 候補の順番をランダムにする
+	pool.shuffle()
+
+	# 先頭から3種類を取得
+	current_upgrades = pool.slice(0, UPGRADE_CHOICE_COUNT)
+
+	# ボタンの表示を更新
+	upgrade_button_1.text = current_upgrades[0]["name"]
+	upgrade_button_2.text = current_upgrades[1]["name"]
+	upgrade_button_3.text = current_upgrades[2]["name"]
+
+
+# 選択されたボタンから強化IDを取得
+func select_upgrade_slot(slot_index: int):
+	if not is_selecting_upgrade:
+		return
+
+	if slot_index < 0 or slot_index >= current_upgrades.size():
+		return
+
+	var upgrade_id = current_upgrades[slot_index]["id"]
+
+	select_upgrade(upgrade_id)
