@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://skills/stat_modifier.gd" id="1_usi0x"]
+[ext_resource type="Script" path="res://skills/skill.gd" id="2_lgr2c"]
+
+[sub_resource type="Resource" id="Resource_vypmb"]
+script = ExtResource("1_usi0x")
+stat = 1
+
+[sub_resource type="Resource" id="Resource_154u0"]
+script = ExtResource("1_usi0x")
+stat = 2
+
+[resource]
+script = ExtResource("2_lgr2c")
+display_name = "攻撃強化"
+description = "近接攻撃と射撃のダメージ +1"
+modifiers = Array[ExtResource("1_usi0x")]([SubResource("Resource_vypmb"), SubResource("Resource_154u0")])

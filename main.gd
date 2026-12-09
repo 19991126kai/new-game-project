@@ -32,14 +32,8 @@ const UPGRADE_CHOICE_COUNT: int = 3
 ## 戦闘中に押していたジャンプなどで、うっかり選ばないようにするため
 const LEVEL_UP_INPUT_DELAY: float = 0.4
 
-const UPGRADE_POOL := [
-	{"id": 1, "name": "攻撃強化"},
-	{"id": 2, "name": "耐久強化"},
-	{"id": 3, "name": "機動強化"},
-	{"id": 4, "name": "連射強化"},
-	{"id": 5, "name": "近接高速化"},
-	{"id": 6, "name": "ダッシュ強化"},
-]
+## スキルのデータ（.tres）を置くフォルダ。ここにあるスキルが全部、強化候補になる
+const SKILL_DIR: String = "res://skills/data/"
 
 # HUD
 
@@ -58,7 +52,8 @@ var current_exp: int = 0
 var exp_to_next_level: int = EXP_TO_LEVEL_UP
 var pending_level_ups: int = 0
 
-var current_upgrades: Array = []
+var skill_pool: Array[Skill] = []
+var current_upgrades: Array[Skill] = []
 var is_selecting_upgrade: bool = false
 var is_game_over: bool = false
 
@@ -81,8 +76,11 @@ var fade_rect: ColorRect
 
 
 func _ready() -> void:
-	hp_bar.max_value = player.MAX_HP
-	hp_bar.value = player.hp
+	hp_bar.max_value = Player.BASE_MAX_HP
+	hp_bar.value = Player.BASE_MAX_HP
+	player.hp_changed.connect(_on_player_hp_changed)
+	player.died.connect(game_over)
+	skill_pool = load_skills()
 
 	game_over_label.visible = false
 	retry_label.visible = false
@@ -100,12 +98,6 @@ func _ready() -> void:
 	fade_rect.color.a = 1.0
 	change_room(false)
 
-
-func _process(_delta: float) -> void:
-	hp_bar.value = player.hp
-
-	if not is_game_over and player.hp <= 0:
-		game_over()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -261,15 +253,27 @@ func set_upgrade_buttons_disabled(disabled: bool) -> void:
 		button.disabled = disabled
 
 
+## [constant SKILL_DIR] にあるスキルを全部読み込む
+func load_skills() -> Array[Skill]:
+	var result: Array[Skill] = []
+	for file_name in ResourceLoader.list_directory(SKILL_DIR):
+		if not file_name.ends_with(".tres"):
+			continue
+		var skill := load(SKILL_DIR.path_join(file_name)) as Skill
+		if skill != null:
+			result.append(skill)
+	return result
+
+
 ## 強化候補をランダムに選び、ボタンの表示を更新する
 func generate_upgrade_choices() -> void:
-	var pool := UPGRADE_POOL.duplicate()
+	var pool := skill_pool.duplicate()
 	pool.shuffle()
 	current_upgrades = pool.slice(0, UPGRADE_CHOICE_COUNT)
 
 	for i in upgrade_buttons.size():
-		upgrade_buttons[i].text = current_upgrades[i]["name"]
-
+		var skill := current_upgrades[i]
+		upgrade_buttons[i].text = "%s：%s" % [skill.display_name, skill.description]
 
 ## [param slot_index] 番目のボタンが押されたときの処理
 func select_upgrade_slot(slot_index: int) -> void:
@@ -278,28 +282,7 @@ func select_upgrade_slot(slot_index: int) -> void:
 	if slot_index < 0 or slot_index >= current_upgrades.size():
 		return
 
-	select_upgrade(current_upgrades[slot_index]["id"])
-
-
-func select_upgrade(upgrade_id: int) -> void:
-	match upgrade_id:
-		1:
-			player.upgrade_attack()
-		2:
-			player.upgrade_max_hp()
-			hp_bar.max_value = player.MAX_HP
-			hp_bar.value = player.hp
-		3:
-			player.upgrade_move_speed()
-		4:
-			player.upgrade_shoot_speed()
-		5:
-			player.upgrade_attack_speed()
-		6:
-			player.upgrade_dash_speed()
-		_:
-			return
-
+	player.add_skill(current_upgrades[slot_index])
 	finish_level_up()
 
 
@@ -315,9 +298,18 @@ func finish_level_up() -> void:
 	update_pause()
 
 
+# HP
+
+func _on_player_hp_changed(hp: int, max_hp: int) -> void:
+	hp_bar.max_value = max_hp
+	hp_bar.value = hp
+
+
 # ゲームオーバー
 
 func game_over() -> void:
+	if is_game_over:
+		return
 	is_game_over = true
 	level_up_panel.visible = false
 	game_over_label.visible = true

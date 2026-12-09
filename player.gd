@@ -1,13 +1,16 @@
 class_name Player
 extends CharacterBody2D
 
+## HP か最大 HP が変わったとき
+signal hp_changed(hp: int, max_hp: int)
+## HP が 0 になったとき
+signal died
+
 # 基本移動
 const SPEED = 300.0
 const JUMP_VELOCITY = -530.0 # 最高で約 143px（4.5 マス）跳べる
 const GRAVITY = 980.0
-const MOVE_SPEED_UPGRADE_MULTIPLIER = 1.1
 
-var move_speed = SPEED
 var facing_direction = 1
 
 # ダッシュ
@@ -41,18 +44,15 @@ var shoot_cooldown_time = 0.0
 const MUZZLE_FLASH_DURATION = 0.08
 var muzzle_flash_time = 0.0
 
-# クールダウン強化設定
-const COOLDOWN_UPGRADE_MULTIPLIER = 0.9
-
-# クールダウンの下限
+# クールダウンの下限（スキルでこれより短くはならない）
 const MIN_SHOOT_COOLDOWN = 0.1
 const MIN_ATTACK_COOLDOWN = 0.2
 const MIN_DASH_COOLDOWN = 0.2
 
 # HP・無敵時間
-var MAX_HP = 5
+## スキルなしのときの最大 HP
+const BASE_MAX_HP: int = 5
 const INVINCIBLE_DURATION = 3.0
-var hp = MAX_HP
 var invincible_time = 0.0
 var original_color: Color
 
@@ -65,10 +65,24 @@ var original_color: Color
 @onready var dash_sprite = $DashSprite
 @onready var attack_sprite = $AttackSprite
 
-# 強化によって変化するクールダウン
-var shoot_cooldown = SHOOT_COOLDOWN
-var attack_cooldown = ATTACK_COOLDOWN
-var dash_cooldown = DASH_COOLDOWN
+# スキル
+
+## スキルなしのときの近接攻撃・射撃のダメージ
+const BASE_MELEE_DAMAGE: int = 1
+const BASE_BULLET_DAMAGE: int = 1
+
+## 取ったスキル。同じスキルを重ねて取ると、同じものが複数入る
+var skills: Array[Skill] = []
+
+# スキルを反映した能力値（recalculate_stats() で計算し直す）
+var max_hp: int = BASE_MAX_HP
+var hp: int = BASE_MAX_HP
+var move_speed: float = SPEED
+var melee_damage: int = BASE_MELEE_DAMAGE
+var bullet_damage: int = BASE_BULLET_DAMAGE
+var shoot_cooldown: float = SHOOT_COOLDOWN
+var attack_cooldown: float = ATTACK_COOLDOWN
+var dash_cooldown: float = DASH_COOLDOWN
 
 func _ready():
 	add_to_group("player")
@@ -224,8 +238,6 @@ func _on_attack_animation_finished():
 	is_attacking = false
 	attack_sprite.visible = false
 	attack_sprite.stop()
-var melee_damage = 1
-var bullet_damage = 1
 
 func perform_attack():
 	var attack_box = RectangleShape2D.new()
@@ -307,13 +319,13 @@ func take_damage(damage):
 	hp = max(hp - damage, 0)
 	invincible_time = INVINCIBLE_DURATION
 	set_character_color(Color.RED)
-	print("プレイヤーの残りHP: ", hp)
+	hp_changed.emit(hp, max_hp)
 	if hp <= 0:
 		die()
 
 func die():
-	print("ゲームオーバー")
 	set_physics_process(false)
+	died.emit()
 
 func create_afterimage():
 	var texture = dash_sprite.sprite_frames.get_frame_texture("dash", dash_sprite.frame)
@@ -332,43 +344,41 @@ func create_afterimage():
 	tween.tween_property(ghost, "modulate:a", 0.0, AFTERIMAGE_LIFETIME)
 	tween.tween_callback(ghost.queue_free)
 
-func upgrade_max_hp():
-	MAX_HP += 1
-	hp = min(hp + 1, MAX_HP)
+# スキル
 
-	print("耐久強化！ 最大HP：", MAX_HP, " 現在HP：", hp)
-func upgrade_attack():
-	melee_damage += 1
-	bullet_damage += 1
-
-	print("攻撃強化！")
-	print("近接攻撃力：", melee_damage)
-	print("銃撃攻撃力：", bullet_damage)
-
-func upgrade_move_speed():
-	move_speed *= MOVE_SPEED_UPGRADE_MULTIPLIER
-
-	print("機動強化！")
-	print("移動速度：", move_speed)
+## スキルを 1 つ取る。能力値を計算し直し、最大 HP が増えたぶんは HP も回復する
+func add_skill(skill: Skill) -> void:
+	skills.append(skill)
+	var old_max_hp := max_hp
+	recalculate_stats()
+	if max_hp > old_max_hp:
+		hp += max_hp - old_max_hp
+	hp = mini(hp, max_hp)
+	hp_changed.emit(hp, max_hp)
 
 
-# 連射強化
-func upgrade_shoot_speed():
-	shoot_cooldown = max(
-		shoot_cooldown * COOLDOWN_UPGRADE_MULTIPLIER,
-		MIN_SHOOT_COOLDOWN
-	)
 
-# 近接高速化
-func upgrade_attack_speed():
-	attack_cooldown = max(
-		attack_cooldown * COOLDOWN_UPGRADE_MULTIPLIER,
-		MIN_ATTACK_COOLDOWN
-	)
+func recalculate_stats() -> void:
+	max_hp = roundi(calc_stat(StatModifier.Stat.MAX_HP, BASE_MAX_HP))
+	melee_damage = roundi(calc_stat(StatModifier.Stat.MELEE_DAMAGE, BASE_MELEE_DAMAGE))
+	bullet_damage = roundi(calc_stat(StatModifier.Stat.BULLET_DAMAGE, BASE_BULLET_DAMAGE))
+	move_speed = calc_stat(StatModifier.Stat.MOVE_SPEED, SPEED)
+	attack_cooldown = maxf(calc_stat(StatModifier.Stat.ATTACK_COOLDOWN, ATTACK_COOLDOWN), MIN_ATTACK_COOLDOWN)
+	shoot_cooldown = maxf(calc_stat(StatModifier.Stat.SHOOT_COOLDOWN, SHOOT_COOLDOWN), MIN_SHOOT_COOLDOWN)
+	dash_cooldown = maxf(calc_stat(StatModifier.Stat.DASH_COOLDOWN, DASH_COOLDOWN), MIN_DASH_COOLDOWN)
 
-# ダッシュ強化
-func upgrade_dash_speed():
-	dash_cooldown = max(
-		dash_cooldown * COOLDOWN_UPGRADE_MULTIPLIER,
-		MIN_DASH_COOLDOWN
-	)
+
+## 元の値 [param base] に、取ったスキルの効果をかけた値。足し算を先に、掛け算をあとにする
+func calc_stat(target: StatModifier.Stat, base: float) -> float:
+	var added := 0.0
+	var multiplier := 1.0
+	for skill in skills:
+		for modifier in skill.modifiers:
+			if modifier.stat != target:
+				continue
+			match modifier.operation:
+				StatModifier.Operation.ADD:
+					added += modifier.value
+				StatModifier.Operation.MULTIPLY:
+					multiplier *= modifier.value
+	return (base + added) * multiplier
