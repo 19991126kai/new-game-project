@@ -33,6 +33,7 @@ var is_cleared: bool = false
 @onready var player_start: Marker2D = $PlayerStart
 @onready var enemy_spawns: Node2D = $EnemySpawns
 @onready var exits: Node2D = $Exits
+@onready var tiles: TileMapLayer = $Tiles
 
 
 func _ready() -> void:
@@ -66,6 +67,14 @@ func start(target_player: Node2D, is_hard_route: bool) -> void:
 ## プレイヤーを置く位置
 func get_player_start_position() -> Vector2:
 	return player_start.global_position
+
+
+## カメラが映してよい範囲（タイルを塗ってある範囲。ワールド座標）
+func get_camera_limits() -> Rect2:
+	var used := tiles.get_used_rect()
+	var tile_size := Vector2(tiles.tile_set.tile_size)
+	var top_left := tiles.to_global(Vector2(used.position) * tile_size)
+	return Rect2(top_left, Vector2(used.size) * tile_size)
 
 
 func try_spawn_enemy() -> void:
