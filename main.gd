@@ -1,82 +1,85 @@
-
 extends Node2D
+## ゲーム全体の進行役。
+## 部屋の入れ替えと暗転、HUD、経験値とレベルアップ、ゲームオーバーとリトライを担当する。
+## 一時停止は Godot の一時停止機能（get_tree().paused）を使う。
+## World（プレイヤー・部屋・弾）は一時停止で止まり、Main と HUD は止まらない。
 
-# =========================
-# ノード参照
-# =========================
+# 部屋
 
-@onready var player = $Player
-@onready var hp_bar = $HUD/HPBar
-@onready var kill_label = $HUD/KillLabel
-@onready var game_over_label = $HUD/GameOverLabel
-@onready var retry_label = $HUD/RetryLabel
-
-@onready var level_up_panel = $HUD/LevelUpPanel
-@onready var upgrade_button_1 = $HUD/LevelUpPanel/VBoxContainer/UpgradeButton1
-@onready var upgrade_button_2 = $HUD/LevelUpPanel/VBoxContainer/UpgradeButton2
-@onready var upgrade_button_3 = $HUD/LevelUpPanel/VBoxContainer/UpgradeButton3
-
-# =========================
-# 敵の生成設定
-# =========================
-
-const ENEMY_SCENE = preload("res://Enemy.tscn")
-
-const SPAWN_INTERVAL = 3.0
-const MAX_ENEMIES = 5
-const MIN_PLAYER_DISTANCE = 200.0
-const MIN_ENEMY_DISTANCE = 120.0
-
-var spawn_timer = 0.0
-var kill_count = 0
-var is_game_over = false
-var is_selecting_upgrade = false
-
-var spawn_positions = [
-	Vector2(200, 414),
-	Vector2(350, 414),
-	Vector2(500, 414),
-	Vector2(650, 414),
-	Vector2(800, 414),
-	Vector2(950, 414)
+## 部屋の候補。部屋を移るたびに、この中からランダムに選ぶ
+const ROOM_SCENES := [
+	preload("res://Scenes/rooms/room_01.tscn"),
+	preload("res://Scenes/rooms/room_02.tscn"),
 ]
 
+## 暗転・明転にかける時間（秒）
+const FADE_DURATION: float = 0.25
+## 暗転用の黒い画面を出すレイヤー。HUD より手前にする
+const FADE_LAYER: int = 10
 
-# =========================
+# 経験値
+
+## 敵 1 体で得られる経験値
+const EXP_PER_KILL: int = 10
+## レベルアップに必要な経験値
+const EXP_TO_LEVEL_UP: int = 100
+
 # 強化候補
-# =========================
 
-const UPGRADE_CHOICE_COUNT = 3
+## レベルアップ時に出す強化候補の数
+const UPGRADE_CHOICE_COUNT: int = 3
+## レベルアップ画面が出てからボタンを押せるようになるまでの時間（秒）。
+## 戦闘中に押していたジャンプなどで、うっかり選ばないようにするため
+const LEVEL_UP_INPUT_DELAY: float = 0.4
 
-const UPGRADE_POOL = [
+const UPGRADE_POOL := [
 	{"id": 1, "name": "攻撃強化"},
 	{"id": 2, "name": "耐久強化"},
 	{"id": 3, "name": "機動強化"},
 	{"id": 4, "name": "連射強化"},
 	{"id": 5, "name": "近接高速化"},
-	{"id": 6, "name": "ダッシュ強化"}
+	{"id": 6, "name": "ダッシュ強化"},
 ]
 
+# HUD
+
+## 経験値表示の文字の大きさ
+const EXP_LABEL_FONT_SIZE: int = 18
+## 経験値表示を、撃破数の表示からどれだけ下にずらすか
+const EXP_LABEL_OFFSET := Vector2(0, 30)
+
+var current_room: Room
+var current_room_scene: PackedScene
+var is_changing_room: bool = false
+
+var kill_count: int = 0
+var player_level: int = 1
+var current_exp: int = 0
+var exp_to_next_level: int = EXP_TO_LEVEL_UP
+var pending_level_ups: int = 0
+
 var current_upgrades: Array = []
-
-# =========================
-# 経験値システム
-# =========================
-
-const EXP_PER_KILL = 10
-const EXP_TO_LEVEL_UP = 100
-
-var player_level = 1
-var current_exp = 0
-var exp_to_next_level = EXP_TO_LEVEL_UP
+var is_selecting_upgrade: bool = false
+var is_game_over: bool = false
 
 var exp_label: Label
+var fade_rect: ColorRect
 
-# =========================
-# 初期化
-# =========================
+@onready var world: Node2D = $World
+@onready var player: Player = $World/Player
+@onready var hp_bar: ProgressBar = $HUD/HPBar
+@onready var kill_label: Label = $HUD/KillLabel
+@onready var game_over_label: Label = $HUD/GameOverLabel
+@onready var retry_label: Label = $HUD/RetryLabel
+@onready var level_up_panel: PanelContainer = $HUD/LevelUpPanel
+@onready var upgrade_buttons: Array[Button] = [
+	$HUD/LevelUpPanel/VBoxContainer/UpgradeButton1,
+	$HUD/LevelUpPanel/VBoxContainer/UpgradeButton2,
+	$HUD/LevelUpPanel/VBoxContainer/UpgradeButton3,
+]
 
-func _ready():
+
+func _ready() -> void:
 	hp_bar.max_value = player.MAX_HP
 	hp_bar.value = player.hp
 
@@ -84,294 +87,229 @@ func _ready():
 	retry_label.visible = false
 	level_up_panel.visible = false
 
-	# 強化ボタンの接続
-	upgrade_button_1.pressed.connect(
-		func(): select_upgrade_slot(0)
-	)
-
-	upgrade_button_2.pressed.connect(
-		func(): select_upgrade_slot(1)
-	)
-
-	upgrade_button_3.pressed.connect(
-		func(): select_upgrade_slot(2)
-	)
+	for i in upgrade_buttons.size():
+		upgrade_buttons[i].pressed.connect(select_upgrade_slot.bind(i))
 
 	create_exp_label()
+	create_fade_rect()
 	update_kill_label()
 	update_exp_label()
 
-	spawn_enemy()
-
-# =========================
-# 経験値表示
-# =========================
-
-func create_exp_label():
-	exp_label = Label.new()
-	exp_label.name = "ExpLabel"
-
-	kill_label.add_sibling(exp_label)
-	exp_label.position = kill_label.position + Vector2(0, 30)
-
-	exp_label.add_theme_font_size_override(
-		"font_size", 18
-	)
+	# 最初の部屋は真っ暗な状態から明るくして始める
+	fade_rect.color.a = 1.0
+	change_room(false)
 
 
-func update_exp_label():
-	exp_label.text = (
-		"LV." + str(player_level)
-		+ "  EXP: "
-		+ str(current_exp)
-		+ " / "
-		+ str(exp_to_next_level)
-	)
-
-# =========================
-# 毎フレームの処理
-# =========================
-
-func _process(delta):
+func _process(_delta: float) -> void:
 	hp_bar.value = player.hp
 
-	if is_game_over or is_selecting_upgrade:
-		return
-
-	if player.hp <= 0:
+	if not is_game_over and player.hp <= 0:
 		game_over()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_game_over and event.is_action_pressed("retry"):
+		get_tree().paused = false
+		get_tree().reload_current_scene()
+
+
+# 一時停止
+
+## レベルアップ中・部屋の切り替え中・ゲームオーバー中は World を止める
+func update_pause() -> void:
+	get_tree().paused = is_selecting_upgrade or is_changing_room or is_game_over
+
+
+# 部屋
+
+## 暗転して部屋を入れ替える。[param is_hard_route] が true なら敵の多い部屋になる
+func change_room(is_hard_route: bool) -> void:
+	if is_changing_room or is_game_over:
 		return
 
-	spawn_timer += delta
+	is_changing_room = true
+	update_pause()
 
-	if spawn_timer >= SPAWN_INTERVAL:
-		spawn_timer = 0.0
-		spawn_enemy()
+	await fade_to(1.0)
 
-# =========================
-# 経験値獲得
-# =========================
+	if current_room != null:
+		current_room.queue_free()
+	load_room(pick_next_room_scene(), is_hard_route)
 
-func gain_exp(amount):
+	await fade_to(0.0)
+
+	is_changing_room = false
+	update_pause()
+
+
+func load_room(scene: PackedScene, is_hard_route: bool) -> void:
+	current_room_scene = scene
+	current_room = scene.instantiate()
+	world.add_child(current_room)
+	# 部屋の地形がプレイヤーより手前に描かれないよう、一番奥に置く
+	world.move_child(current_room, 0)
+
+	current_room.enemy_defeated.connect(on_enemy_defeated)
+	current_room.exit_entered.connect(_on_room_exit_entered)
+
+	player.global_position = current_room.get_player_start_position()
+	player.velocity = Vector2.ZERO
+	current_room.start(player, is_hard_route)
+
+
+## 今と違う部屋をランダムに選ぶ（候補が 1 つならそれを選ぶ）
+func pick_next_room_scene() -> PackedScene:
+	var candidates := ROOM_SCENES.filter(
+		func(scene: PackedScene) -> bool: return scene != current_room_scene
+	)
+	if candidates.is_empty():
+		candidates = ROOM_SCENES
+	return candidates.pick_random()
+
+
+func create_fade_rect() -> void:
+	var fade_layer := CanvasLayer.new()
+	fade_layer.layer = FADE_LAYER
+	add_child(fade_layer)
+
+	fade_rect = ColorRect.new()
+	fade_rect.color = Color(0, 0, 0, 0)
+	fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade_layer.add_child(fade_rect)
+
+
+## 黒い画面の濃さを [param alpha] まで変える（1.0 で真っ暗、0.0 で透明）
+func fade_to(alpha: float) -> void:
+	var tween := create_tween()
+	tween.tween_property(fade_rect, "color:a", alpha, FADE_DURATION)
+	await tween.finished
+
+
+func _on_room_exit_entered(exit: RoomExit) -> void:
+	change_room(exit.is_hard_route)
+
+
+# 撃破数と経験値
+
+func on_enemy_defeated() -> void:
+	kill_count += 1
+	update_kill_label()
+	gain_exp(EXP_PER_KILL)
+
+
+func gain_exp(amount: int) -> void:
 	if is_game_over:
 		return
 
 	current_exp += amount
-
 	while current_exp >= exp_to_next_level:
 		current_exp -= exp_to_next_level
 		player_level += 1
-
-		print("レベルアップ！ LV.", player_level)
-		show_level_up_panel()
+		pending_level_ups += 1
 
 	update_exp_label()
 
-	print(
-		"経験値獲得：+", amount,
-		"  現在EXP：", current_exp
-	)
+	if pending_level_ups > 0 and not is_selecting_upgrade:
+		show_level_up_panel()
 
-# =========================
-# レベルアップ画面
-# =========================
 
-func show_level_up_panel():
-	is_selecting_upgrade = true
+func create_exp_label() -> void:
+	exp_label = Label.new()
+	exp_label.name = "ExpLabel"
+	kill_label.add_sibling(exp_label)
+	exp_label.position = kill_label.position + EXP_LABEL_OFFSET
+	exp_label.add_theme_font_size_override("font_size", EXP_LABEL_FONT_SIZE)
 
-	# 強化候補をランダム抽選
-	generate_upgrade_choices()
 
-	level_up_panel.visible = true
-
-	# プレイヤーを停止
-	player.set_physics_process(false)
-	player.velocity = Vector2.ZERO
-
-	# 敵を停止
-	for enemy in get_tree().get_nodes_in_group("enemies"):
-		if is_instance_valid(enemy):
-			enemy.set_physics_process(false)
-			enemy.velocity = Vector2.ZERO
-
-	print("強化選択画面を表示")
-
-# =========================
-# ゲームオーバー
-# =========================
-
-func game_over():
-	if is_game_over:
-		return
-
-	is_game_over = true
-
-	game_over_label.visible = true
-	retry_label.visible = true
-
-	for enemy in get_tree().get_nodes_in_group("enemies"):
-		if is_instance_valid(enemy):
-			enemy.set_physics_process(false)
-			enemy.velocity = Vector2.ZERO
-
-	player.set_physics_process(false)
-	player.velocity = Vector2.ZERO
-
-	print("ゲームオーバー")
-
-# =========================
-# リトライ
-# =========================
-
-func _unhandled_key_input(event):
-	if not is_game_over:
-		return
-
-	if event is InputEventKey:
-		if event.pressed and not event.echo:
-			if event.keycode == KEY_R:
-				get_tree().reload_current_scene()
-
-# =========================
-# HUD更新
-# =========================
-
-func update_kill_label():
+func update_kill_label() -> void:
 	kill_label.text = "撃破数：" + str(kill_count)
 
 
-func on_enemy_defeated():
-	kill_count += 1
-	update_kill_label()
+func update_exp_label() -> void:
+	exp_label.text = "LV.%d  EXP: %d / %d" % [player_level, current_exp, exp_to_next_level]
 
-	gain_exp(EXP_PER_KILL)
 
-# =========================
-# 敵の生成
-# =========================
+# レベルアップ
 
-func spawn_enemy():
-	var enemies = get_tree().get_nodes_in_group("enemies")
+func show_level_up_panel() -> void:
+	pending_level_ups -= 1
+	is_selecting_upgrade = true
+	generate_upgrade_choices()
+	level_up_panel.visible = true
+	update_pause()
 
-	if enemies.size() >= MAX_ENEMIES:
-		return
+	set_upgrade_buttons_disabled(true)
+	await get_tree().create_timer(LEVEL_UP_INPUT_DELAY).timeout
+	set_upgrade_buttons_disabled(false)
+	# コントローラーでも選べるよう、最初のボタンにフォーカスを当てる
+	upgrade_buttons[0].grab_focus()
 
-	var safe_positions = []
 
-	for spawn_pos in spawn_positions:
-		var player_distance = spawn_pos.distance_to(
-			player.global_position
-		)
+func set_upgrade_buttons_disabled(disabled: bool) -> void:
+	for button in upgrade_buttons:
+		button.disabled = disabled
 
-		if player_distance < MIN_PLAYER_DISTANCE:
-			continue
 
-		var is_safe = true
+## 強化候補をランダムに選び、ボタンの表示を更新する
+func generate_upgrade_choices() -> void:
+	var pool := UPGRADE_POOL.duplicate()
+	pool.shuffle()
+	current_upgrades = pool.slice(0, UPGRADE_CHOICE_COUNT)
 
-		for enemy in enemies:
-			if not is_instance_valid(enemy):
-				continue
+	for i in upgrade_buttons.size():
+		upgrade_buttons[i].text = current_upgrades[i]["name"]
 
-			var enemy_distance = spawn_pos.distance_to(
-				enemy.global_position
-			)
 
-			if enemy_distance < MIN_ENEMY_DISTANCE:
-				is_safe = false
-				break
-
-		if is_safe:
-			safe_positions.append(spawn_pos)
-
-	if safe_positions.is_empty():
-		return
-
-	var spawn_pos = safe_positions.pick_random()
-
-	var enemy = ENEMY_SCENE.instantiate()
-	enemy.defeated.connect(on_enemy_defeated)
-
-	add_child(enemy)
-	enemy.global_position = spawn_pos
-	
-
-func select_upgrade(upgrade_id: int):
+## [param slot_index] 番目のボタンが押されたときの処理
+func select_upgrade_slot(slot_index: int) -> void:
 	if not is_selecting_upgrade:
 		return
+	if slot_index < 0 or slot_index >= current_upgrades.size():
+		return
 
+	select_upgrade(current_upgrades[slot_index]["id"])
+
+
+func select_upgrade(upgrade_id: int) -> void:
 	match upgrade_id:
 		1:
 			player.upgrade_attack()
-			print("攻撃強化を選択")
-
 		2:
 			player.upgrade_max_hp()
 			hp_bar.max_value = player.MAX_HP
 			hp_bar.value = player.hp
-			print("耐久強化を選択")
-
 		3:
 			player.upgrade_move_speed()
-			print("機動強化を選択")
-
 		4:
 			player.upgrade_shoot_speed()
-
 		5:
 			player.upgrade_attack_speed()
-
 		6:
 			player.upgrade_dash_speed()
-
 		_:
 			return
 
-	resume_game()
+	finish_level_up()
 
 
-
-func resume_game():
-	is_selecting_upgrade = false
+func finish_level_up() -> void:
 	level_up_panel.visible = false
+	is_selecting_upgrade = false
 
-	if is_game_over:
+	# 一度に複数レベル上がっていたら、続けて選ばせる
+	if pending_level_ups > 0:
+		show_level_up_panel()
 		return
 
-	player.set_physics_process(true)
-
-	for enemy in get_tree().get_nodes_in_group("enemies"):
-		if is_instance_valid(enemy) and not enemy.is_dying:
-			enemy.set_physics_process(true)
-
-	print("ゲーム再開")
-
-# =========================
-# 強化候補のランダム抽選
-# =========================
-
-func generate_upgrade_choices():
-	var pool = UPGRADE_POOL.duplicate()
-
-	# 候補の順番をランダムにする
-	pool.shuffle()
-
-	# 先頭から3種類を取得
-	current_upgrades = pool.slice(0, UPGRADE_CHOICE_COUNT)
-
-	# ボタンの表示を更新
-	upgrade_button_1.text = current_upgrades[0]["name"]
-	upgrade_button_2.text = current_upgrades[1]["name"]
-	upgrade_button_3.text = current_upgrades[2]["name"]
+	update_pause()
 
 
-# 選択されたボタンから強化IDを取得
-func select_upgrade_slot(slot_index: int):
-	if not is_selecting_upgrade:
-		return
+# ゲームオーバー
 
-	if slot_index < 0 or slot_index >= current_upgrades.size():
-		return
-
-	var upgrade_id = current_upgrades[slot_index]["id"]
-
-	select_upgrade(upgrade_id)
+func game_over() -> void:
+	is_game_over = true
+	level_up_panel.visible = false
+	game_over_label.visible = true
+	retry_label.visible = true
+	update_pause()

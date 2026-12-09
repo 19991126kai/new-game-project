@@ -8,11 +8,13 @@ AI コーディングアシスタント（Codex、ChatGPT、Claude Code など�
 - Godot Engine 4.7（GDScript、標準版）の、サイバーパンクなローグライク 2D アクションゲーム（横スクロール）
 - 目標は Steam での配信。ゲームの方針は `Docs/concept.md` を参照し、機能を提案・実装するときはそれに沿うこと
 - レンダラー：Forward Plus
-- メインシーン：`Main.tscn`
+- メインシーン：`Main.tscn`（`Main` の下に、一時停止で止まる `World` と、止まらない `HUD` がある。プレイヤーと部屋は `World` の下に置く）
 - 主なスクリプト
-  - `main.gd`：敵の出現管理、HUD、撃破数、レベルアップ時の強化選択、ゲームオーバーとリトライ
-  - `player.gd`：移動、ジャンプ、ダッシュ（残像つき）、近接攻撃、射撃
-  - `enemy.gd`：HP、プレイヤー追跡、撃破時の演出（`defeated` シグナル）
+  - `main.gd`：ゲーム全体の進行役。部屋の入れ替えと暗転、HUD、撃破数と経験値、レベルアップ時の強化選択、一時停止、ゲームオーバーとリトライ
+  - `Scenes/rooms/room.gd`（`Room`）：1 部屋分の処理。敵の出現、全滅したら出口を開く。部屋のシーンは `Scenes/rooms/room_*.tscn`
+  - `Scenes/rooms/room_exit.gd`（`RoomExit`）：部屋の出口。`is_hard_route` で強いルートかどうかを決める
+  - `player.gd`（`Player`）：移動、ジャンプ、ダッシュ（残像つき）、近接攻撃、射撃
+  - `enemy.gd`（`Enemy`）：HP、プレイヤー追跡、撃破時の演出（`defeated` シグナル）
   - `CameraShake.gd`：カメラの揺れ（`shake(strength, duration)`）
   - `Scenes/bullet.gd`、`Scenes/HitEffect.gd`：弾とヒットエフェクト
 
@@ -24,7 +26,7 @@ AI コーディングアシスタント（Codex、ChatGPT、Claude Code など�
 
 - Godot 4 の書き方を使う（`@onready`、`@export`、`signal`、`create_tween()` など）。Godot 3 の書き方（`onready var`、`yield` など）は使わない
 - インデントはタブ。ファイルは UTF-8（BOM なし）、改行は LF
-- 入力は `project.godot` の入力アクション名（`move_left`、`move_right`、`jump`、`dash`、`attack`、`shoot`）を使い、キーを直接書かない（コントローラー対応のため）
+- 入力は `project.godot` の入力アクション名（`move_left`、`move_right`、`jump`、`dash`、`attack`、`shoot`、`retry`）を使い、キーを直接書かない（コントローラー対応のため）
 - 動作確認用の `print` はコミット前に消す
 
 ### 型を書く
