@@ -29,7 +29,7 @@ git clone https://github.com/19991126kai/new-game-project.git
 
 | 操作 | キー |
 |---|---|
-| 移動 | ← / → |
+| 移動 | A / D |
 | ジャンプ | Space |
 | ダッシュ | Shift |
 | 近接攻撃 | J |
