@@ -1,27 +1,28 @@
 [gd_scene format=3 uid="uid://sn0fhaqtjxgs"]
 
 [ext_resource type="Script" uid="uid://bemg4ee44uirh" path="res://enemy.gd" id="1_s7bn3"]
-[ext_resource type="Texture2D" uid="uid://q4tb1u8xvlr5" path="res://icon.svg" id="1_tt7e2"]
+[ext_resource type="Texture2D" uid="uid://b0swm64ag26q0" path="res://Assets/Characters/enemy_soldier.png" id="2_soldier"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_clr3s"]
+size = Vector2(52, 156)
 
 [node name="Enemy" type="CharacterBody2D" unique_id=603523035]
 script = ExtResource("1_s7bn3")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1578279594]
-modulate = Color(0.89482445, 0, 0.14254192, 1)
-scale = Vector2(0.25, 0.25)
-texture = ExtResource("1_tt7e2")
+position = Vector2(0, -80)
+texture = ExtResource("2_soldier")
+hframes = 6
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1302054523]
-scale = Vector2(0.25, 0.25)
+position = Vector2(0, -62)
 shape = SubResource("RectangleShape2D_clr3s")
 
 [node name="HPBar" type="ProgressBar" parent="." unique_id=1895667011]
 offset_left = -25.0
-offset_top = -45.0
+offset_top = -174.0
 offset_right = 25.0
-offset_bottom = -37.0
+offset_bottom = -166.0
 max_value = 3.0
 value = 3.0
 show_percentage = false
