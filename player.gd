@@ -64,7 +64,6 @@ var original_color: Color
 @onready var jump_sprite = $JumpSprite
 @onready var dash_sprite = $DashSprite
 @onready var attack_sprite = $AttackSprite
-@onready var animation_player = $AnimationPlayer
 
 # 強化によって変化するクールダウン
 var shoot_cooldown = SHOOT_COOLDOWN
@@ -81,7 +80,6 @@ func _ready():
 		sprite.visible = false
 		sprite.stop()
 	attack_sprite.animation_finished.connect(_on_attack_animation_finished)
-	animation_player.play("idle")
 
 func _physics_process(delta):
 	# タイマー更新
@@ -182,14 +180,10 @@ func update_animation(direction):
 
 	if is_attacking:
 		show_only_sprite(attack_sprite)
-		if animation_player.is_playing():
-			animation_player.stop()
 		return
 
 	if is_dashing:
 		show_only_sprite(dash_sprite)
-		if animation_player.is_playing():
-			animation_player.stop()
 		return
 
 	if not is_on_floor():
@@ -205,21 +199,15 @@ func update_animation(direction):
 			jump_sprite.frame = 5
 		else:
 			jump_sprite.frame = 6
-		if animation_player.is_playing():
-			animation_player.stop()
 		return
 
 	if direction != 0.0:
 		show_only_sprite(run_sprite)
 		if not run_sprite.is_playing():
 			run_sprite.play("run")
-		if animation_player.is_playing():
-			animation_player.stop()
 		return
 
 	show_only_sprite(player_sprite)
-	if not animation_player.is_playing():
-		animation_player.play("idle")
 
 func show_only_sprite(selected):
 	player_sprite.visible = selected == player_sprite
