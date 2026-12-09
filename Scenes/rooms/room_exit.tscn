@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scenes/rooms/room_exit.gd" id="1_exit"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_exit"]
+size = Vector2(60, 160)
+
+[node name="RoomExit" type="Area2D"]
+script = ExtResource("1_exit")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -80)
+shape = SubResource("RectangleShape2D_exit")
+
+[node name="Visual" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-30, -160, 30, -160, 30, 0, -30, 0)
+
+[node name="RouteLabel" type="Label" parent="."]
+offset_left = -60.0
+offset_top = -190.0
+offset_right = 60.0
+offset_bottom = -165.0
+horizontal_alignment = 1
