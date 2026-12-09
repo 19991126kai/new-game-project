@@ -67,6 +67,7 @@ var fade_rect: ColorRect
 
 @onready var world: Node2D = $World
 @onready var player: Player = $World/Player
+@onready var camera: Camera2D = $World/Player/Camera2D
 @onready var hp_bar: ProgressBar = $HUD/HPBar
 @onready var kill_label: Label = $HUD/KillLabel
 @onready var game_over_label: Label = $HUD/GameOverLabel
@@ -154,7 +155,16 @@ func load_room(scene: PackedScene, is_hard_route: bool) -> void:
 
 	player.global_position = current_room.get_player_start_position()
 	player.velocity = Vector2.ZERO
+	apply_camera_limits(current_room.get_camera_limits())
 	current_room.start(player, is_hard_route)
+
+
+## 部屋の外（何もない灰色の部分）がカメラに映らないようにする。上は空が続くので制限しない
+func apply_camera_limits(limits: Rect2) -> void:
+	camera.limit_left = floori(limits.position.x)
+	camera.limit_right = ceili(limits.end.x)
+	camera.limit_bottom = ceili(limits.end.y)
+	camera.reset_smoothing()
 
 
 ## 今と違う部屋をランダムに選ぶ（候補が 1 つならそれを選ぶ）
