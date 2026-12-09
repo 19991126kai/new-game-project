@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://skills/stat_modifier.gd" id="1_mrqxw"]
+[ext_resource type="Script" path="res://skills/skill.gd" id="2_qkoqq"]
+
+[sub_resource type="Resource" id="Resource_yr0x4"]
+script = ExtResource("1_mrqxw")
+
+[resource]
+script = ExtResource("2_qkoqq")
+display_name = "耐久強化"
+description = "最大HP +1"
+modifiers = Array[ExtResource("1_mrqxw")]([SubResource("Resource_yr0x4")])
