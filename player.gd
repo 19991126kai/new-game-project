@@ -3,7 +3,7 @@ extends CharacterBody2D
 
 # 基本移動
 const SPEED = 300.0
-const JUMP_VELOCITY = -400.0
+const JUMP_VELOCITY = -530.0 # 最高で約 143px（4.5 マス）跳べる
 const GRAVITY = 980.0
 const MOVE_SPEED_UPGRADE_MULTIPLIER = 1.1
 
