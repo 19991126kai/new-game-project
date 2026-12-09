@@ -34,7 +34,7 @@ var is_dying = false
 # 攻撃設定
 # =========================
 
-const ATTACK_RANGE = 45.0
+const ATTACK_RANGE = 75.0 # 体の幅（52px）と腕の刃の長さに合わせた距離
 const ATTACK_COOLDOWN = 1.5
 const ATTACK_WINDUP = 0.5
 
@@ -48,6 +48,8 @@ var is_preparing_attack = false
 
 const HIT_FLASH_DURATION = 0.15
 const WARNING_COLOR = Color(1.0, 0.85, 0.2)
+# 被弾したときに白く光らせる色（1 より大きい値で明るくなる）
+const HIT_FLASH_COLOR = Color(2.2, 2.2, 2.2)
 
 var hit_flash_time = 0.0
 var original_color: Color
@@ -59,6 +61,18 @@ var original_color: Color
 const HITSTOP_DURATION = 0.06
 
 var hitstop_active = false
+
+# =========================
+# アニメーション（enemy_soldier.png のコマ番号）
+# =========================
+
+const FRAME_IDLE = 0
+const FRAME_WALK_FIRST = 1
+const WALK_FRAME_COUNT = 4
+const FRAME_WINDUP = 5
+const WALK_FPS = 8.0
+
+var walk_time = 0.0
 
 # =========================
 # ノックバック
@@ -125,6 +139,7 @@ func _physics_process(delta):
 			* strength
 		)
 
+		update_animation(delta)
 		update_sprite_color()
 		move_and_slide()
 		return
@@ -135,6 +150,7 @@ func _physics_process(delta):
 
 	if not is_instance_valid(player):
 		velocity.x = 0
+		update_animation(delta)
 		update_sprite_color()
 		move_and_slide()
 		return
@@ -188,8 +204,28 @@ func _physics_process(delta):
 	else:
 		velocity.x = 0
 
+	# 絵は右向きに描いてあるので、プレイヤーが左にいれば反転する
+	enemy_sprite.flip_h = player.global_position.x < global_position.x
+
+	update_animation(delta)
 	update_sprite_color()
 	move_and_slide()
+
+# =========================
+# アニメーション
+# =========================
+
+func update_animation(delta):
+	if is_preparing_attack:
+		enemy_sprite.frame = FRAME_WINDUP
+		walk_time = 0.0
+	elif abs(velocity.x) > 1.0 and is_on_floor():
+		walk_time += delta
+		var step = int(walk_time * WALK_FPS) % WALK_FRAME_COUNT
+		enemy_sprite.frame = FRAME_WALK_FIRST + step
+	else:
+		enemy_sprite.frame = FRAME_IDLE
+		walk_time = 0.0
 
 # =========================
 # 色の管理
@@ -197,7 +233,7 @@ func _physics_process(delta):
 
 func update_sprite_color():
 	if hit_flash_time > 0:
-		enemy_sprite.modulate = Color.WHITE
+		enemy_sprite.modulate = HIT_FLASH_COLOR
 
 	elif is_preparing_attack:
 		enemy_sprite.modulate = WARNING_COLOR
