@@ -76,10 +76,6 @@ func _physics_process(delta):
 
 		var body = result.collider
 
-		print("弾丸が衝突：", body.name)
-		print("敵グループ：", body.is_in_group("enemies"))
-		print("衝突位置：", result.position)
-
 		if body.is_in_group("enemies"):
 			if body.has_method("take_damage"):
 
@@ -100,8 +96,6 @@ func _physics_process(delta):
 				# 強化後のダメージを与える
 				body.take_damage(damage)
 
-				print("銃撃ダメージ：", damage)
-
 				# カメラシェイク
 				var player = get_tree().get_first_node_in_group("player")
 
@@ -113,9 +107,6 @@ func _physics_process(delta):
 
 				# ヒットエフェクト
 				var effect = HIT_EFFECT_SCENE.instantiate()
-
-				print("銃撃ヒットエフェクト生成成功")
-
 				effect.position = get_parent().to_local(hit_position)
 				get_parent().add_child(effect)
 
