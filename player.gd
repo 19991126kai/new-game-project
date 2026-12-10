@@ -33,7 +33,6 @@ var attack_time = 0.0
 var attack_cooldown_time = 0.0
 var is_attacking = false
 var attack_hit_done = false
-const HIT_EFFECT_SCENE = preload("res://Scenes/HitEffect.tscn")
 
 # 銃撃
 const BULLET_SCENE = preload("res://Scenes/bullet.tscn")
@@ -256,38 +255,17 @@ func perform_attack():
 	var results = space.intersect_shape(query)
 
 	for result in results:
-		var body = result.collider
-
-		if body.is_in_group("enemies"):
-			if body.has_method("take_damage"):
-
-				# ダメージを与える前に位置を保存
-				var hit_position = body.global_position
-				
-				if body.has_method("apply_hitstop"):
-					body.apply_hitstop()
-					# 近接攻撃のノックバック
-				if body.has_method("apply_knockback"):
-					body.apply_knockback(
-		global_position,
-		600.0,
-		0.18
-	)
-				# 敵にダメージ
-				body.take_damage(melee_damage)
-				# 近接攻撃のカメラシェイク
-				$Camera2D.shake(5.0, 0.12)
-
-				# ヒットエフェクトを生成
-				var effect = HIT_EFFECT_SCENE.instantiate()
-				effect.position = get_parent().to_local(hit_position)
-				get_parent().add_child(effect)
+		var body: Object = result.collider
+		if body is Enemy:
+			body.receive_hit(melee_damage, global_position, body.global_position, 600.0, 0.18)
+			$Camera2D.shake(5.0, 0.12)
 
 func shoot_bullet():
 	var bullet = BULLET_SCENE.instantiate()
 
 	bullet.direction = facing_direction
 	bullet.shooter_rid = get_rid()
+	bullet.hit_landed.connect(_on_bullet_hit_landed)
 
 	# プレイヤーの銃撃攻撃力を弾丸に引き継ぐ
 	bullet.damage = bullet_damage
@@ -305,6 +283,9 @@ func shoot_bullet():
 	muzzle_flash.scale.x = facing_direction
 	muzzle_flash.visible = true
 	muzzle_flash_time = MUZZLE_FLASH_DURATION
+
+func _on_bullet_hit_landed() -> void:
+	$Camera2D.shake(2.0, 0.08)
 
 func set_character_color(color: Color):
 	player_sprite.modulate = color

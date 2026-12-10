@@ -59,6 +59,7 @@ var original_color: Color
 # =========================
 
 const HITSTOP_DURATION = 0.06
+const HIT_EFFECT_SCENE: PackedScene = preload("res://Scenes/HitEffect.tscn")
 
 var hitstop_active = false
 
@@ -352,3 +353,19 @@ func die():
 
 	await tween.finished
 	queue_free()
+
+
+# 攻撃を受ける
+
+## プレイヤーの攻撃が当たったときに呼ぶ。ヒットストップ・ノックバック・ダメージ・ヒットエフェクトをまとめて行う。
+## [param source_position] は攻撃した側の位置（ノックバックの向きに使う）、[param hit_position] はエフェクトを出す位置
+func receive_hit(damage: int, source_position: Vector2, hit_position: Vector2, knockback_strength: float, knockback_duration: float) -> void:
+	if is_dying:
+		return
+	apply_hitstop()
+	apply_knockback(source_position, knockback_strength, knockback_duration)
+	take_damage(damage)
+
+	var effect: Node2D = HIT_EFFECT_SCENE.instantiate()
+	get_parent().add_child(effect)
+	effect.global_position = hit_position
