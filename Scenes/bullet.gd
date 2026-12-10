@@ -41,6 +41,8 @@ func _physics_process(delta: float) -> void:
 	query.exclude = [shooter_rid]
 	query.collide_with_areas = false
 	query.collide_with_bodies = true
+	# 線の始まりがすでに敵の体の中でも当てる（近づいてくる敵や密着撃ちですり抜けないように）
+	query.hit_from_inside = true
 
 	var result := get_world_2d().direct_space_state.intersect_ray(query)
 
