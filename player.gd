@@ -33,10 +33,25 @@ var attack_time = 0.0
 var attack_cooldown_time = 0.0
 var is_attacking = false
 var attack_hit_done = false
+## 近接攻撃の当たり判定の大きさ（ピクセル）
+const ATTACK_BOX_SIZE := Vector2(50, 40)
+## 近接攻撃の当たり判定を、体の中心から前へどれだけ出すか（ピクセル）
+const ATTACK_REACH: float = 40.0
+## 近接攻撃で敵を押し返す速さ（ピクセル/秒）と時間（秒）
+const MELEE_KNOCKBACK_SPEED: float = 600.0
+const MELEE_KNOCKBACK_DURATION: float = 0.18
+## 近接攻撃が当たったときのカメラの揺れの強さと時間（秒）
+const MELEE_SHAKE_STRENGTH: float = 5.0
+const MELEE_SHAKE_DURATION: float = 0.12
 
 # 銃撃
 const BULLET_SCENE = preload("res://Scenes/bullet.tscn")
 const SHOOT_COOLDOWN = 0.25
+## 弾とマズルフラッシュを出す位置（体の中心から。x は向いている方向へ）
+const MUZZLE_OFFSET := Vector2(30, 12)
+## 弾が当たったときのカメラの揺れの強さと時間（秒）
+const BULLET_SHAKE_STRENGTH: float = 2.0
+const BULLET_SHAKE_DURATION: float = 0.08
 var shoot_cooldown_time = 0.0
 
 # マズルフラッシュ
@@ -141,7 +156,7 @@ func _physics_process(delta):
 	move_and_slide()
 
 	# 近接攻撃（判定は従来通り開始時に実行）
-	attack_area.position.x = facing_direction * 40
+	attack_area.position.x = facing_direction * ATTACK_REACH
 	if Input.is_action_just_pressed("attack") and attack_cooldown_time <= 0.0:
 		attack_time = ATTACK_DURATION
 		attack_cooldown_time = attack_cooldown
@@ -240,11 +255,9 @@ func _on_attack_animation_finished():
 
 func perform_attack():
 	var attack_box = RectangleShape2D.new()
-	attack_box.size = Vector2(50, 40)
+	attack_box.size = ATTACK_BOX_SIZE
 
-	var attack_position = global_position + Vector2(
-		facing_direction * 40, 0
-	)
+	var attack_position = global_position + Vector2(facing_direction * ATTACK_REACH, 0)
 
 	var query = PhysicsShapeQueryParameters2D.new()
 	query.shape = attack_box
@@ -257,8 +270,8 @@ func perform_attack():
 	for result in results:
 		var body: Object = result.collider
 		if body is Enemy:
-			body.receive_hit(melee_damage, global_position, body.global_position, 600.0, 0.18)
-			$Camera2D.shake(5.0, 0.12)
+			body.receive_hit(melee_damage, global_position, body.global_position, MELEE_KNOCKBACK_SPEED, MELEE_KNOCKBACK_DURATION)
+			$Camera2D.shake(MELEE_SHAKE_STRENGTH, MELEE_SHAKE_DURATION)
 
 func shoot_bullet():
 	var bullet = BULLET_SCENE.instantiate()
@@ -272,20 +285,16 @@ func shoot_bullet():
 
 	get_parent().add_child(bullet)
 
-	bullet.global_position = global_position + Vector2(
-		facing_direction * 30, 12
-	)
-
-	muzzle_flash.position = Vector2(
-		facing_direction * 30, 12
-	)
+	var muzzle_position := Vector2(facing_direction * MUZZLE_OFFSET.x, MUZZLE_OFFSET.y)
+	bullet.global_position = global_position + muzzle_position
+	muzzle_flash.position = muzzle_position
 
 	muzzle_flash.scale.x = facing_direction
 	muzzle_flash.visible = true
 	muzzle_flash_time = MUZZLE_FLASH_DURATION
 
 func _on_bullet_hit_landed() -> void:
-	$Camera2D.shake(2.0, 0.08)
+	$Camera2D.shake(BULLET_SHAKE_STRENGTH, BULLET_SHAKE_DURATION)
 
 func set_character_color(color: Color):
 	player_sprite.modulate = color
