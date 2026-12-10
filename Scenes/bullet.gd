@@ -6,6 +6,9 @@ signal hit_landed
 
 const SPEED = 700.0
 const MAX_DISTANCE = 700.0
+## 敵を押し返す速さ（ピクセル/秒）と時間（秒）
+const KNOCKBACK_SPEED: float = 250.0
+const KNOCKBACK_DURATION: float = 0.12
 
 ## 撃った本人。自分には当たらないようにする
 var shooter_rid: RID
@@ -45,7 +48,7 @@ func _physics_process(delta: float) -> void:
 	if not result.is_empty():
 		var body: Object = result.collider
 		if body is Enemy:
-			body.receive_hit(damage, global_position, result.position, 250.0, 0.12)
+			body.receive_hit(damage, global_position, result.position, KNOCKBACK_SPEED, KNOCKBACK_DURATION)
 			hit_landed.emit()
 		queue_free()
 		return
