@@ -1,6 +1,6 @@
 extends Node2D
 ## ゲーム全体の進行役。
-## 部屋の入れ替えと暗転、HUD、経験値とレベルアップ、ゲームオーバーとリトライを担当する。
+## 部屋の入れ替えと暗転、HUD、経験値とレベルアップ、プレイ結果とリトライを担当する。
 ## 一時停止は Godot の一時停止機能（get_tree().paused）を使う。
 ## World（プレイヤー・部屋・弾）は一時停止で止まり、Main と HUD は止まらない。
 
@@ -11,6 +11,9 @@ const ROOM_SCENES := [
 	preload("res://Scenes/rooms/room_01.tscn"),
 	preload("res://Scenes/rooms/room_02.tscn"),
 ]
+
+## 仮ボス戦に進むまでにクリアする戦闘部屋の数
+const COMBAT_ROOMS_BEFORE_BOSS: int = 3
 
 ## 暗転・明転にかける時間（秒）
 const FADE_DURATION: float = 0.25
@@ -45,6 +48,7 @@ const EXP_LABEL_OFFSET := Vector2(0, 30)
 var current_room: Room
 var current_room_scene: PackedScene
 var is_changing_room: bool = false
+var completed_combat_rooms: int = 0
 
 var kill_count: int = 0
 var player_level: int = 1
@@ -55,7 +59,7 @@ var pending_level_ups: int = 0
 var skill_pool: Array[Skill] = []
 var current_upgrades: Array[Skill] = []
 var is_selecting_upgrade: bool = false
-var is_game_over: bool = false
+var is_run_over: bool = false
 
 var exp_label: Label
 var fade_rect: ColorRect
@@ -65,7 +69,7 @@ var fade_rect: ColorRect
 @onready var camera: Camera2D = $World/Player/Camera2D
 @onready var hp_bar: ProgressBar = $HUD/HPBar
 @onready var kill_label: Label = $HUD/KillLabel
-@onready var game_over_label: Label = $HUD/GameOverLabel
+@onready var result_label: Label = $HUD/GameOverLabel
 @onready var retry_label: Label = $HUD/RetryLabel
 @onready var level_up_panel: PanelContainer = $HUD/LevelUpPanel
 @onready var upgrade_buttons: Array[Button] = [
@@ -82,7 +86,7 @@ func _ready() -> void:
 	player.died.connect(game_over)
 	skill_pool = load_skills()
 
-	game_over_label.visible = false
+	result_label.visible = false
 	retry_label.visible = false
 	level_up_panel.visible = false
 
@@ -91,7 +95,6 @@ func _ready() -> void:
 
 	create_exp_label()
 	create_fade_rect()
-	update_kill_label()
 	update_exp_label()
 
 	# 最初の部屋は真っ暗な状態から明るくして始める
@@ -99,25 +102,24 @@ func _ready() -> void:
 	change_room(false)
 
 
-
 func _unhandled_input(event: InputEvent) -> void:
-	if is_game_over and event.is_action_pressed("retry"):
+	if is_run_over and event.is_action_pressed("retry"):
 		get_tree().paused = false
 		get_tree().reload_current_scene()
 
 
 # 一時停止
 
-## レベルアップ中・部屋の切り替え中・ゲームオーバー中は World を止める
+## レベルアップ中・部屋の切り替え中・結果表示中は World を止める
 func update_pause() -> void:
-	get_tree().paused = is_selecting_upgrade or is_changing_room or is_game_over
+	get_tree().paused = is_selecting_upgrade or is_changing_room or is_run_over
 
 
 # 部屋
 
-## 暗転して部屋を入れ替える。[param is_hard_route] が true なら敵の多い部屋になる
+## 暗転して部屋を入れ替える。[param is_hard_route] が true なら通常の戦闘部屋の敵を増やす
 func change_room(is_hard_route: bool) -> void:
-	if is_changing_room or is_game_over:
+	if is_changing_room or is_run_over:
 		return
 
 	is_changing_room = true
@@ -136,19 +138,21 @@ func change_room(is_hard_route: bool) -> void:
 
 
 func load_room(scene: PackedScene, is_hard_route: bool) -> void:
+	var is_boss_room := completed_combat_rooms == COMBAT_ROOMS_BEFORE_BOSS
 	current_room_scene = scene
 	current_room = scene.instantiate()
 	world.add_child(current_room)
 	# 部屋の地形がプレイヤーより手前に描かれないよう、一番奥に置く
 	world.move_child(current_room, 0)
 
-	current_room.enemy_defeated.connect(on_enemy_defeated)
+	current_room.enemy_defeated.connect(on_enemy_defeated.bind(is_boss_room))
 	current_room.exit_entered.connect(_on_room_exit_entered)
 
 	player.global_position = current_room.get_player_start_position()
 	player.velocity = Vector2.ZERO
 	apply_camera_limits(current_room.get_camera_limits())
-	current_room.start(player, is_hard_route)
+	current_room.start(player, is_hard_route, is_boss_room)
+	update_kill_label()
 
 
 ## 部屋の外（何もない灰色の部分）がカメラに映らないようにする。上は空が続くので制限しない
@@ -189,19 +193,25 @@ func fade_to(alpha: float) -> void:
 
 
 func _on_room_exit_entered(exit: RoomExit) -> void:
+	if is_changing_room or is_run_over:
+		return
+	completed_combat_rooms += 1
 	change_room(exit.is_hard_route)
 
 
 # 撃破数と経験値
 
-func on_enemy_defeated() -> void:
+func on_enemy_defeated(is_boss_room: bool) -> void:
 	kill_count += 1
 	update_kill_label()
+	if is_boss_room:
+		show_run_result("GAME CLEAR")
+		return
 	gain_exp(EXP_PER_KILL)
 
 
 func gain_exp(amount: int) -> void:
-	if is_game_over:
+	if is_run_over:
 		return
 
 	current_exp += amount
@@ -225,7 +235,10 @@ func create_exp_label() -> void:
 
 
 func update_kill_label() -> void:
-	kill_label.text = "撃破数：" + str(kill_count)
+	var encounter_text := "ボス戦"
+	if completed_combat_rooms < COMBAT_ROOMS_BEFORE_BOSS:
+		encounter_text = "戦闘部屋 %d / %d" % [completed_combat_rooms + 1, COMBAT_ROOMS_BEFORE_BOSS]
+	kill_label.text = "%s   撃破数：%d" % [encounter_text, kill_count]
 
 
 func update_exp_label() -> void:
@@ -305,13 +318,18 @@ func _on_player_hp_changed(hp: int, max_hp: int) -> void:
 	hp_bar.value = hp
 
 
-# ゲームオーバー
+# プレイ結果
 
 func game_over() -> void:
-	if is_game_over:
+	show_run_result("GAME OVER")
+
+
+func show_run_result(result_text: String) -> void:
+	if is_run_over:
 		return
-	is_game_over = true
+	is_run_over = true
 	level_up_panel.visible = false
-	game_over_label.visible = true
+	result_label.text = result_text
+	result_label.visible = true
 	retry_label.visible = true
 	update_pause()
