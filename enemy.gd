@@ -35,6 +35,9 @@ var is_dying = false
 # =========================
 
 const ATTACK_RANGE = 75.0 # 体の幅（52px）と腕の刃の長さに合わせた距離
+## 攻撃が届く高さの差（ピクセル）。敵の体の中心とプレイヤーの中心の縦の差がこれ以下なら当たる。
+## 敵の体の高さの半分（78）＋プレイヤーの体の高さの半分（16）で、体どうしが縦に重なる範囲
+const ATTACK_HEIGHT_RANGE: float = 94.0
 const ATTACK_COOLDOWN = 1.5
 const ATTACK_WINDUP = 0.5
 
@@ -172,7 +175,7 @@ func _physics_process(delta):
 		if attack_windup_time <= 0:
 			is_preparing_attack = false
 
-			if distance <= ATTACK_RANGE:
+			if distance <= ATTACK_RANGE and is_player_within_attack_height():
 				if player.has_method("take_damage"):
 					player.take_damage(1)
 
@@ -182,7 +185,7 @@ func _physics_process(delta):
 	# 攻撃準備を開始
 	# =========================
 
-	elif distance <= ATTACK_RANGE:
+	elif distance <= ATTACK_RANGE and is_player_within_attack_height():
 		velocity.x = 0
 
 		if attack_cooldown_time <= 0:
@@ -369,3 +372,9 @@ func receive_hit(damage: int, source_position: Vector2, hit_position: Vector2, k
 	var effect: Node2D = HIT_EFFECT_SCENE.instantiate()
 	get_parent().add_child(effect)
 	effect.global_position = hit_position
+
+
+## プレイヤーが攻撃の届く高さにいるか。真上の足場にいるときや、頭の上を跳び越えているときは届かない
+func is_player_within_attack_height() -> bool:
+	var body_center_y: float = $CollisionShape2D.global_position.y
+	return absf(player.global_position.y - body_center_y) <= ATTACK_HEIGHT_RANGE
