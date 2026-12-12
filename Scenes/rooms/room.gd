@@ -29,6 +29,7 @@ var enemies_to_spawn: int = 0
 var alive_enemies: Array[Enemy] = []
 var spawn_timer: float = 0.0
 var is_cleared: bool = false
+var is_boss_room: bool = false
 
 @onready var player_start: Marker2D = $PlayerStart
 @onready var enemy_spawns: Node2D = $EnemySpawns
@@ -52,11 +53,16 @@ func _physics_process(delta: float) -> void:
 
 
 ## 部屋を始める。[param target_player] は敵が狙うプレイヤー。
-## [param is_hard_route] が true なら敵を増やす
-func start(target_player: Node2D, is_hard_route: bool) -> void:
+## [param boss_encounter] が true なら仮ボス 1 体を出す。通常の戦闘部屋では
+## [param is_hard_route] が true のときに敵を増やす。
+func start(target_player: Node2D, is_hard_route: bool, boss_encounter: bool) -> void:
 	player = target_player
+	is_boss_room = boss_encounter
 	enemies_to_spawn = enemy_count
-	if is_hard_route:
+	if is_boss_room:
+		enemies_to_spawn = 1
+		exits.hide()
+	elif is_hard_route:
 		enemies_to_spawn = ceili(enemy_count * HARD_ROUTE_ENEMY_MULTIPLIER)
 	spawn_timer = 0.0
 
@@ -90,6 +96,8 @@ func try_spawn_enemy() -> void:
 		return
 
 	var enemy: Enemy = ENEMY_SCENE.instantiate()
+	if is_boss_room:
+		enemy.configure_as_boss()
 	enemy.defeated.connect(_on_enemy_defeated.bind(enemy))
 	add_child(enemy)
 	enemy.global_position = safe_positions.pick_random()
@@ -111,6 +119,8 @@ func is_safe_spawn_position(spawn_position: Vector2) -> bool:
 
 func clear() -> void:
 	is_cleared = true
+	if is_boss_room:
+		return
 	for exit: RoomExit in exits.get_children():
 		exit.open()
 
