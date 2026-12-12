@@ -5,6 +5,7 @@ Godot 4 で作っている、サイバーパンクな世界のローグライク
 Steam での配信を目標にしています。
 
 ゲームの方針とイメージ画像は [Docs/concept.md](Docs/concept.md) にまとめています。
+画像素材を作るときの決まり（画面サイズ、タイルの大きさなど）は [Docs/art_guidelines.md](Docs/art_guidelines.md) にまとめています。
 
 ## 必要なもの
 
