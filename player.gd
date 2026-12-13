@@ -73,7 +73,7 @@ const MIN_DASH_COOLDOWN = 0.2
 
 # HP・無敵時間
 ## スキルなしのときの最大 HP
-const BASE_MAX_HP: int = 5
+const BASE_MAX_HP: int = 500
 const INVINCIBLE_DURATION = 3.0
 var invincible_time = 0.0
 var original_color: Color
@@ -89,8 +89,8 @@ var original_color: Color
 # スキル
 
 ## スキルなしのときの近接攻撃・射撃のダメージ
-const BASE_MELEE_DAMAGE: int = 1
-const BASE_BULLET_DAMAGE: int = 1
+const BASE_MELEE_DAMAGE: int = 100
+const BASE_BULLET_DAMAGE: int = 100
 
 ## 取ったスキル。同じスキルを重ねて取ると、同じものが複数入る
 var skills: Array[Skill] = []

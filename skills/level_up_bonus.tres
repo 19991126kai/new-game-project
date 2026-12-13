@@ -6,9 +6,10 @@
 
 [sub_resource type="Resource" id="Resource_qdto1"]
 script = ExtResource("1_ndupn")
+value = 100.0
 
 [resource]
 script = ExtResource("2_10e8t")
 display_name = "レベルアップ"
-description = "最大HP +1"
+description = "最大HP +100"
 modifiers = Array[ExtResource("1_ndupn")]([SubResource("Resource_qdto1")])

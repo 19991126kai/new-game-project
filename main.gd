@@ -26,7 +26,7 @@ const FADE_LAYER: int = 10
 const EXP_PER_KILL: int = 10
 ## レベルアップに必要な経験値
 const EXP_TO_LEVEL_UP: int = 100
-## レベルが 1 上がるたびに自動で入る能力アップ（最大 HP +1）。止まらずにそのまま続く
+## レベルが 1 上がるたびに自動で入る能力アップ（最大 HP +100）。止まらずにそのまま続く
 const LEVEL_UP_BONUS: Skill = preload("res://skills/level_up_bonus.tres")
 
 # クリア報酬
