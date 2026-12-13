@@ -7,9 +7,19 @@ signal hp_changed(hp: int, max_hp: int)
 signal died
 
 # 基本移動
-const SPEED = 300.0
-const JUMP_VELOCITY = -530.0 # 最高で約 143px（4.5 マス）跳べる
-const GRAVITY = 980.0
+## 左右に走る速さ（ピクセル/秒）
+const SPEED: float = 380.0
+## ジャンプした瞬間の上向きの速さ（ピクセル/秒）。最高で約 160px（5 マス）跳べる
+const JUMP_VELOCITY: float = -865.0
+## 上っているときの重力（ピクセル/秒²）。約 0.37 秒で最高点に着く
+const GRAVITY: float = 2340.0
+## 落ちているときの重力（ピクセル/秒²）。上りより強くして、ふわっと浮かずにすっと落ちるようにする
+const FALL_GRAVITY: float = 3270.0
+## 落ちる速さの上限（ピクセル/秒）。高いところから落ちても速くなりすぎないように
+const MAX_FALL_SPEED: float = 1100.0
+## ジャンプの絵のコマを切り替える縦の速さの目安（ピクセル/秒）。上昇中・頂点付近・落下中で絵を変える
+const JUMP_FRAME_FAST_SPEED: float = 400.0
+const JUMP_FRAME_SLOW_SPEED: float = 130.0
 
 var facing_direction = 1
 
@@ -144,7 +154,8 @@ func _physics_process(delta):
 			is_dashing = false
 	else:
 		if not is_on_floor():
-			velocity.y += GRAVITY * delta
+			var gravity := GRAVITY if velocity.y < 0.0 else FALL_GRAVITY
+			velocity.y = minf(velocity.y + gravity * delta, MAX_FALL_SPEED)
 		if Input.is_action_just_pressed("jump") and is_on_floor():
 			velocity.y = JUMP_VELOCITY
 		if direction != 0.0:
@@ -207,13 +218,13 @@ func update_animation(direction):
 	if not is_on_floor():
 		show_only_sprite(jump_sprite)
 		jump_sprite.stop()
-		if velocity.y < -250.0:
+		if velocity.y < -JUMP_FRAME_FAST_SPEED:
 			jump_sprite.frame = 2
-		elif velocity.y < -80.0:
+		elif velocity.y < -JUMP_FRAME_SLOW_SPEED:
 			jump_sprite.frame = 3
-		elif velocity.y < 80.0:
+		elif velocity.y < JUMP_FRAME_SLOW_SPEED:
 			jump_sprite.frame = 4
-		elif velocity.y < 250.0:
+		elif velocity.y < JUMP_FRAME_FAST_SPEED:
 			jump_sprite.frame = 5
 		else:
 			jump_sprite.frame = 6
