@@ -7,8 +7,19 @@ signal defeated
 # HP
 # =========================
 
-const MAX_HP = 3
-var hp = MAX_HP
+## 通常の装甲兵の最大 HP
+const BASE_MAX_HP: int = 3
+## 仮ボスの最大 HP
+const BOSS_MAX_HP: int = 18
+## 通常の装甲兵の攻撃ダメージ
+const BASE_ATTACK_DAMAGE: int = 1
+## 仮ボスの攻撃ダメージ
+const BOSS_ATTACK_DAMAGE: int = 2
+## 通常の装甲兵と見分けるための仮ボスの色
+const BOSS_COLOR: Color = Color(1.0, 0.55, 0.75)
+
+var is_boss: bool = false
+var hp: int = BASE_MAX_HP
 
 @onready var hp_bar = $HPBar
 @onready var enemy_sprite = $Sprite2D
@@ -91,21 +102,29 @@ var knockback_duration = 0.0
 # 初期化
 # =========================
 
-func _ready():
+## シーンツリーに追加する前に呼び、装甲兵を仮ボスにする。
+func configure_as_boss() -> void:
+	is_boss = true
+
+
+func _ready() -> void:
 	add_to_group("enemies")
 
 	player = get_tree().get_first_node_in_group("player")
 
-	hp_bar.max_value = MAX_HP
+	hp = BOSS_MAX_HP if is_boss else BASE_MAX_HP
+	hp_bar.max_value = hp
 	hp_bar.value = hp
 
+	if is_boss:
+		enemy_sprite.modulate *= BOSS_COLOR
 	original_color = enemy_sprite.modulate
 
 # =========================
 # 毎フレームの処理
 # =========================
 
-func _physics_process(delta):
+func _physics_process(delta: float) -> void:
 	if is_dying:
 		return
 
@@ -177,7 +196,7 @@ func _physics_process(delta):
 
 			if distance <= ATTACK_RANGE and is_player_within_attack_height():
 				if player.has_method("take_damage"):
-					player.take_damage(1)
+					player.take_damage(BOSS_ATTACK_DAMAGE if is_boss else BASE_ATTACK_DAMAGE)
 
 			attack_cooldown_time = ATTACK_COOLDOWN
 
@@ -191,8 +210,6 @@ func _physics_process(delta):
 		if attack_cooldown_time <= 0:
 			is_preparing_attack = true
 			attack_windup_time = ATTACK_WINDUP
-
-			print("敵が攻撃を準備中")
 
 	# =========================
 	# プレイヤーを追跡
@@ -249,14 +266,13 @@ func update_sprite_color():
 # ダメージ処理
 # =========================
 
-func take_damage(damage):
+## [param damage] だけ HP を減らし、HP がなくなったら撃破処理を始める。
+func take_damage(damage: int) -> void:
 	if is_dying:
 		return
 
-	hp = max(hp - damage, 0)
+	hp = maxi(hp - damage, 0)
 	hp_bar.value = hp
-
-	print("敵の残りHP: ", hp)
 
 	if hp <= 0:
 		die()
@@ -319,7 +335,7 @@ func apply_hitstop():
 # 撃破演出
 # =========================
 
-func die():
+func die() -> void:
 	if is_dying:
 		return
 
@@ -338,6 +354,9 @@ func die():
 	enemy_sprite.modulate = Color.WHITE
 
 	var tween = create_tween()
+	if is_boss:
+		# クリア表示で World が一時停止しても、仮ボスの撃破演出は再生する。
+		tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tween.set_parallel(true)
 
 	tween.tween_property(
