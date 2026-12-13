@@ -13,7 +13,8 @@ AI コーディングアシスタント（Codex、ChatGPT、Claude Code など�
   - `main.gd`：ゲーム全体の進行役。部屋の入れ替えと暗転、HUD、撃破数と経験値、レベルアップ時の強化選択、一時停止、ゲームオーバーとリトライ
   - `Scenes/rooms/room.gd`（`Room`）：1 部屋分の処理。敵の出現、全滅したら出口を開く。部屋のシーンは `Scenes/rooms/room_*.tscn`
   - `Scenes/rooms/room_exit.gd`（`RoomExit`）：部屋の出口。`is_hard_route` で強いルートかどうかを決める
-  - `player.gd`（`Player`）：移動、ジャンプ、ダッシュ（残像つき）、近接攻撃、射撃
+  - `player.gd`（`Player`）：移動、ジャンプ、ダッシュ（残像つき）、近接攻撃、射撃。攻撃ごとに「出している間も動けるか」を `BASE_MOVABLE_ATTACKS` で決める（スキルの `movable_attacks` でも動けるようにできる）
+  - `attack_type.gd`（`AttackType`）：攻撃の種類（近接攻撃・射撃）
   - `enemy.gd`（`Enemy`）：HP、プレイヤー追跡、撃破時の演出（`defeated` シグナル）
   - `CameraShake.gd`：カメラの揺れ（`shake(strength, duration)`）
   - `Scenes/bullet.gd`、`Scenes/HitEffect.gd`：弾とヒットエフェクト

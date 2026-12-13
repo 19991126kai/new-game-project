@@ -11,3 +11,5 @@ extends Resource
 @export var modifiers: Array[StatModifier] = []
 ## 「〇〇したとき△△する」効果
 @export var triggered_effects: Array[TriggeredEffect] = []
+## 出している間も動けるようになる攻撃。ふつうは動けない攻撃（近接攻撃など）を、このスキルで動けるようにする
+@export var movable_attacks: Array[AttackType.Type] = []
