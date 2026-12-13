@@ -45,23 +45,26 @@ var is_dying = false
 # 攻撃設定
 # =========================
 
-const ATTACK_RANGE = 75.0 # 体の幅（52px）と腕の刃の長さに合わせた距離
-## 攻撃が届く高さの差（ピクセル）。敵の体の中心とプレイヤーの中心の縦の差がこれ以下なら当たる。
-## 敵の体の高さの半分（78）＋プレイヤーの体の高さの半分（16）で、体どうしが縦に重なる範囲
-const ATTACK_HEIGHT_RANGE: float = 94.0
+## 刃の当たり判定の大きさ（ピクセル）。この中にプレイヤーが入ると溜めを始め、振り下ろしで当たる
+const ATTACK_BOX_SIZE := Vector2(60, 130)
+## 刃の当たり判定の中心の位置（足元から。x は向いている方向へ）
+const ATTACK_BOX_OFFSET := Vector2(30, -65)
+## 振り下ろしてから当たり判定を出し続ける時間（秒）。この間に 1 回だけ当たる
+const ATTACK_ACTIVE_DURATION: float = 0.1
 const ATTACK_COOLDOWN = 1.5
 const ATTACK_WINDUP = 0.5
 
 var attack_cooldown_time = 0.0
 var attack_windup_time = 0.0
 var is_preparing_attack = false
+var attack_active_time: float = 0.0
+var attack_hit_done: bool = false
 
 # =========================
 # 被弾・攻撃予告演出
 # =========================
 
 const HIT_FLASH_DURATION = 0.15
-const WARNING_COLOR = Color(1.0, 0.85, 0.2)
 # 被弾したときに白く光らせる色（1 より大きい値で明るくなる）
 const HIT_FLASH_COLOR = Color(2.2, 2.2, 2.2)
 
@@ -178,35 +181,33 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
-	# プレイヤーとの距離
+	# プレイヤーとの横の距離
 	var distance = abs(
 		player.global_position.x - global_position.x
 	)
 
-	# =========================
-	# 攻撃準備中
-	# =========================
-
-	if is_preparing_attack:
+	# 振り下ろし中：判定を出し続け、プレイヤーに 1 回だけ当てる
+	if attack_active_time > 0.0:
 		velocity.x = 0
-		attack_windup_time -= delta
-
-		if attack_windup_time <= 0:
-			is_preparing_attack = false
-
-			if distance <= ATTACK_RANGE and is_player_within_attack_height():
-				if player.has_method("take_damage"):
-					player.take_damage(BOSS_ATTACK_DAMAGE if is_boss else BASE_ATTACK_DAMAGE)
-
+		attack_active_time -= delta
+		if not attack_hit_done and is_player_in_attack_box():
+			attack_hit_done = true
+			player.take_damage(BOSS_ATTACK_DAMAGE if is_boss else BASE_ATTACK_DAMAGE)
+		if attack_active_time <= 0.0:
 			attack_cooldown_time = ATTACK_COOLDOWN
 
-	# =========================
-	# 攻撃準備を開始
-	# =========================
-
-	elif distance <= ATTACK_RANGE and is_player_within_attack_height():
+	# 溜め中：終わったら振り下ろす
+	elif is_preparing_attack:
 		velocity.x = 0
+		attack_windup_time -= delta
+		if attack_windup_time <= 0:
+			is_preparing_attack = false
+			attack_active_time = ATTACK_ACTIVE_DURATION
+			attack_hit_done = false
 
+	# 刃が届く位置にプレイヤーがいたら、止まって溜めを始める
+	elif is_player_in_attack_box():
+		velocity.x = 0
 		if attack_cooldown_time <= 0:
 			is_preparing_attack = true
 			attack_windup_time = ATTACK_WINDUP
@@ -256,9 +257,6 @@ func update_sprite_color():
 	if hit_flash_time > 0:
 		enemy_sprite.modulate = HIT_FLASH_COLOR
 
-	elif is_preparing_attack:
-		enemy_sprite.modulate = WARNING_COLOR
-
 	else:
 		enemy_sprite.modulate = original_color
 
@@ -304,9 +302,10 @@ func apply_knockback(
 	knockback_duration = duration
 	knockback_time = duration
 
-	# 攻撃準備を中断
+	# 溜めと振り下ろしを中断
 	is_preparing_attack = false
 	attack_windup_time = 0.0
+	attack_active_time = 0.0
 
 # =========================
 # ヒットストップ
@@ -393,7 +392,18 @@ func receive_hit(damage: int, source_position: Vector2, hit_position: Vector2, k
 	effect.global_position = hit_position
 
 
-## プレイヤーが攻撃の届く高さにいるか。真上の足場にいるときや、頭の上を跳び越えているときは届かない
-func is_player_within_attack_height() -> bool:
-	var body_center_y: float = $CollisionShape2D.global_position.y
-	return absf(player.global_position.y - body_center_y) <= ATTACK_HEIGHT_RANGE
+## 向いている方向の刃の当たり判定（[constant ATTACK_BOX_SIZE]）に、プレイヤーの体が重なっているか
+func is_player_in_attack_box() -> bool:
+	var facing := -1.0 if enemy_sprite.flip_h else 1.0
+	var box := RectangleShape2D.new()
+	box.size = ATTACK_BOX_SIZE
+
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = box
+	query.transform = Transform2D(0.0, global_position + Vector2(ATTACK_BOX_OFFSET.x * facing, ATTACK_BOX_OFFSET.y))
+	query.exclude = [get_rid()]
+
+	for result in get_world_2d().direct_space_state.intersect_shape(query):
+		if result.collider is Player:
+			return true
+	return false
