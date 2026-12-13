@@ -7,6 +7,9 @@ extends Node2D
 signal enemy_defeated(position: Vector2)
 ## プレイヤーが開いた出口に入ったときに出す。[param exit] は入った出口
 signal exit_entered(exit: RoomExit)
+## 通常の戦闘部屋の敵を全滅させたときに出す（仮ボスの部屋では出さない）。
+## [param drop_position] は最後に倒れた敵の足元。クリア報酬を出す位置に使う
+signal cleared(drop_position: Vector2)
 
 const ENEMY_SCENE: PackedScene = preload("res://Enemy.tscn")
 
@@ -30,6 +33,7 @@ var alive_enemies: Array[Enemy] = []
 var spawn_timer: float = 0.0
 var is_cleared: bool = false
 var is_boss_room: bool = false
+var last_defeated_position: Vector2
 
 @onready var player_start: Marker2D = $PlayerStart
 @onready var enemy_spawns: Node2D = $EnemySpawns
@@ -73,6 +77,14 @@ func start(target_player: Node2D, is_hard_route: bool, boss_encounter: bool) -> 
 ## プレイヤーを置く位置
 func get_player_start_position() -> Vector2:
 	return player_start.global_position
+
+
+## 出口の位置（ワールド座標）
+func get_exit_positions() -> Array[Vector2]:
+	var result: Array[Vector2] = []
+	for exit: RoomExit in exits.get_children():
+		result.append(exit.global_position)
+	return result
 
 
 ## カメラが映してよい範囲（タイルを塗ってある範囲。ワールド座標）
@@ -121,12 +133,14 @@ func clear() -> void:
 	is_cleared = true
 	if is_boss_room:
 		return
+	cleared.emit(last_defeated_position)
 	for exit: RoomExit in exits.get_children():
 		exit.open()
 
 
 func _on_enemy_defeated(enemy: Enemy) -> void:
 	alive_enemies.erase(enemy)
+	last_defeated_position = enemy.global_position
 	enemy_defeated.emit(enemy.get_body_center())
 
 	if enemies_to_spawn <= 0 and alive_enemies.is_empty():
