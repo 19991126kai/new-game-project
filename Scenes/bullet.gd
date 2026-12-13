@@ -9,6 +9,9 @@ const MAX_DISTANCE = 700.0
 ## 敵を押し返す速さ（ピクセル/秒）と時間（秒）
 const KNOCKBACK_SPEED: float = 250.0
 const KNOCKBACK_DURATION: float = 0.12
+## 弾が当たる衝突レイヤー。1 は地面・壁・キャラ。
+## すり抜け床はレイヤー 2 に分けてあり、ここに含めないので弾は通り抜ける
+const HIT_COLLISION_MASK: int = 1
 
 ## 撃った本人。自分には当たらないようにする
 var shooter_rid: RID
@@ -37,7 +40,7 @@ func _physics_process(delta: float) -> void:
 
 	# 移動経路の当たり判定
 	var query := PhysicsRayQueryParameters2D.create(start_position, end_position)
-	query.collision_mask = 1
+	query.collision_mask = HIT_COLLISION_MASK
 	query.exclude = [shooter_rid]
 	query.collide_with_areas = false
 	query.collide_with_bodies = true
