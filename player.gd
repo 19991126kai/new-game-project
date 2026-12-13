@@ -27,16 +27,14 @@ const AFTERIMAGE_LIFETIME = 0.18
 var afterimage_timer = 0.0
 
 # 近接攻撃
-const ATTACK_DURATION = 0.15
 const ATTACK_COOLDOWN = 0.35
-var attack_time = 0.0
 var attack_cooldown_time = 0.0
 var is_attacking = false
 var attack_hit_done = false
-## 近接攻撃の当たり判定の大きさ（ピクセル）
-const ATTACK_BOX_SIZE := Vector2(50, 40)
-## 近接攻撃の当たり判定を、体の中心から前へどれだけ出すか（ピクセル）
-const ATTACK_REACH: float = 40.0
+## 近接攻撃の当たり判定の大きさ（ピクセル）。斬撃の絵（青い弧）の前半分に合わせてある
+const ATTACK_BOX_SIZE := Vector2(75, 94)
+## 近接攻撃の当たり判定の中心の位置（体の中心から。x は向いている方向へ、y はマイナスで上）
+const ATTACK_BOX_OFFSET := Vector2(50, -75)
 ## 近接攻撃で敵を押し返す速さ（ピクセル/秒）と時間（秒）
 const MELEE_KNOCKBACK_SPEED: float = 600.0
 const MELEE_KNOCKBACK_DURATION: float = 0.18
@@ -47,8 +45,8 @@ const MELEE_SHAKE_DURATION: float = 0.12
 # 銃撃
 const BULLET_SCENE = preload("res://Scenes/bullet.tscn")
 const SHOOT_COOLDOWN = 0.25
-## 弾とマズルフラッシュを出す位置（体の中心から。x は向いている方向へ）
-const MUZZLE_OFFSET := Vector2(30, 12)
+## 弾とマズルフラッシュを出す位置（体の中心から。x は向いている方向へ、y はマイナスで上）。手の高さに合わせてある
+const MUZZLE_OFFSET := Vector2(30, -68)
 ## 弾が当たったときのカメラの揺れの強さと時間（秒）
 const BULLET_SHAKE_STRENGTH: float = 2.0
 const BULLET_SHAKE_DURATION: float = 0.08
@@ -70,7 +68,6 @@ const INVINCIBLE_DURATION = 3.0
 var invincible_time = 0.0
 var original_color: Color
 
-@onready var attack_area = $AttackArea
 @onready var attack_visual = $AttackArea/Polygon2D
 @onready var muzzle_flash = $MuzzleFlash
 @onready var player_sprite = $Sprite2D
@@ -155,22 +152,13 @@ func _physics_process(delta):
 
 	move_and_slide()
 
-	# 近接攻撃（判定は従来通り開始時に実行）
-	attack_area.position.x = facing_direction * ATTACK_REACH
+	# 近接攻撃（当たり判定はアニメーションの途中で perform_attack() が出す）
 	if Input.is_action_just_pressed("attack") and attack_cooldown_time <= 0.0:
-		attack_time = ATTACK_DURATION
 		attack_cooldown_time = attack_cooldown
-		attack_visual.visible = true
-
 		is_attacking = true
 		attack_sprite.frame = 0
 		attack_hit_done = false
 		attack_sprite.play("attack")
-
-	if attack_time > 0.0:
-		attack_time = max(attack_time - delta, 0.0)
-		if attack_time <= 0.0:
-			attack_visual.visible = false
 
 	# 銃撃
 	if Input.is_action_just_pressed("shoot") and shoot_cooldown_time <= 0.0:
@@ -257,7 +245,7 @@ func perform_attack():
 	var attack_box = RectangleShape2D.new()
 	attack_box.size = ATTACK_BOX_SIZE
 
-	var attack_position = global_position + Vector2(facing_direction * ATTACK_REACH, 0)
+	var attack_position = global_position + Vector2(facing_direction * ATTACK_BOX_OFFSET.x, ATTACK_BOX_OFFSET.y)
 
 	var query = PhysicsShapeQueryParameters2D.new()
 	query.shape = attack_box
