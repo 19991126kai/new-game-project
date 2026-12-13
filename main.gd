@@ -70,11 +70,13 @@ var reward_items: Array[SkillItem] = []
 var is_run_over: bool = false
 
 var exp_label: Label
+var hp_gauge: HPGauge
 var fade_rect: ColorRect
 
 @onready var world: Node2D = $World
 @onready var player: Player = $World/Player
 @onready var camera: Camera2D = $World/Player/Camera2D
+## もう使っていない（前の HP バー）。HP は hp_gauge で出す。Godot エディタで Main.tscn から消すまで隠しておく
 @onready var hp_bar: ProgressBar = $HUD/HPBar
 @onready var kill_label: Label = $HUD/KillLabel
 @onready var result_label: Label = $HUD/GameOverLabel
@@ -84,8 +86,8 @@ var fade_rect: ColorRect
 
 
 func _ready() -> void:
-	hp_bar.max_value = Player.BASE_MAX_HP
-	hp_bar.value = Player.BASE_MAX_HP
+	create_hp_gauge()
+	_on_player_hp_changed(Player.BASE_MAX_HP, Player.BASE_MAX_HP)
 	player.hp_changed.connect(_on_player_hp_changed)
 	player.died.connect(game_over)
 	skill_pool = load_skills()
@@ -317,9 +319,18 @@ func _on_reward_item_picked(item: SkillItem) -> void:
 
 # HP
 
+## 枠つきの HP バーを、前の HP バーと同じ場所・同じ高さで作る（長さは HPGauge が決める）
+func create_hp_gauge() -> void:
+	hp_bar.visible = false
+	hp_gauge = HPGauge.new()
+	hp_gauge.name = "HPGauge"
+	hp_gauge.position = hp_bar.position
+	hp_gauge.size = hp_bar.size
+	hp_bar.add_sibling(hp_gauge)
+
+
 func _on_player_hp_changed(hp: int, max_hp: int) -> void:
-	hp_bar.max_value = max_hp
-	hp_bar.value = hp
+	hp_gauge.set_hp(hp, max_hp)
 
 
 # プレイ結果
