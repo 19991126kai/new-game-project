@@ -2,7 +2,8 @@ class_name SkillItem
 extends Area2D
 ## 部屋をクリアしたときに出るスキルアイテム。
 ## プレイヤーが近づくと説明と操作アイコンを出し、interact を押すと [signal picked] を出す。
-## スキルを渡す処理や、ほかのアイテムを消す処理は持たない（main が行う）
+## スキルを渡す処理や、ほかのアイテムを消す処理は持たない（main が行う）。
+## 説明はカメラの倍率がかからない画面の層に、ピクセルの境目にそろえて描く（文字やアイコンがにじまないように）
 
 ## プレイヤーが取ったとき。[param item] は取られたアイテム
 signal picked(item: SkillItem)
@@ -19,9 +20,11 @@ const BOB_HEIGHT: float = 5.0
 const BOB_SPEED: float = 1.2
 ## 出てくるときに大きくなるまでの時間（秒）
 const APPEAR_DURATION: float = 0.25
-## 説明の幅（ピクセル）と、説明の下端をアイテムからどれだけ上に出すか（近づいたプレイヤーの頭より上）
+## 説明の幅（画面のピクセル）と、説明の下端をアイテムからどれだけ上に出すか（ワールドのピクセル。近づいたプレイヤーの頭より上）
 const INFO_WIDTH: float = 400.0
 const INFO_MARGIN: float = 120.0
+## 説明を描く画面の層。HUD（1）より手前、暗転（10）より奥
+const INFO_LAYER: int = 2
 ## 説明の文字の大きさと、読みやすくするための黒いふちの太さ
 const INFO_FONT_SIZE: int = 16
 const INFO_OUTLINE_SIZE: int = 6
@@ -38,6 +41,7 @@ var skill: Skill
 var is_player_near: bool = false
 var bob_time: float = 0.0
 var info_panel: VBoxContainer
+var info_layer: CanvasLayer
 
 
 func _ready() -> void:
@@ -60,7 +64,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	bob_time += delta
 	queue_redraw()
-
+	if info_panel.visible:
+		place_info_panel()
 
 
 func _physics_process(_delta: float) -> void:
@@ -84,7 +89,6 @@ func _draw() -> void:
 func create_info_panel() -> void:
 	info_panel = VBoxContainer.new()
 	info_panel.custom_minimum_size = Vector2(INFO_WIDTH, 0)
-	info_panel.z_index = 10
 	info_panel.visible = false
 
 	var description := make_label("%s\n%s" % [skill.display_name, skill.description])
@@ -101,15 +105,20 @@ func create_info_panel() -> void:
 	hint_row.add_child(make_label(PICKUP_HINT))
 	info_panel.add_child(hint_row)
 
-	# 文字の量やアイコンの幅で高さが決まるので、中身が変わるたびに大きさを合わせて置き直す
+	# 文字の量やアイコンの幅で高さが決まるので、中身が変わるたびに大きさを合わせる
 	info_panel.minimum_size_changed.connect(info_panel.reset_size)
-	info_panel.resized.connect(place_info_panel)
-	add_child(info_panel)
+	info_layer = CanvasLayer.new()
+	info_layer.layer = INFO_LAYER
+	info_layer.add_child(info_panel)
+	add_child(info_layer)
 
 
-## 説明の下端が、アイテムの上 INFO_MARGIN にくるように置く
+## 説明の下端が、画面の上でアイテムの INFO_MARGIN 上にくるように置く。
+## 位置は画面のピクセルの境目にそろえる（半端な位置だと、ふちや文字がにじんでずれて見える）
 func place_info_panel() -> void:
-	info_panel.position = Vector2(-INFO_WIDTH / 2.0, -INFO_MARGIN - info_panel.size.y)
+	var canvas := get_global_transform_with_canvas()
+	var bottom_center := canvas * Vector2(0, -INFO_MARGIN)
+	info_panel.position = (bottom_center - Vector2(INFO_WIDTH / 2.0, info_panel.size.y)).round()
 
 
 func make_label(text: String) -> Label:
@@ -125,6 +134,7 @@ func _on_body_entered(body: Node2D) -> void:
 	if body is Player:
 		is_player_near = true
 		info_panel.visible = true
+		place_info_panel()
 
 
 func _on_body_exited(body: Node2D) -> void:
