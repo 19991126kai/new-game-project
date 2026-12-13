@@ -1,7 +1,7 @@
 class_name ActionIcon
 extends Control
 ## 操作（入力アクション）のアイコン。今使っている入力機器（[code]InputDevice[/code]）に合わせて、
-## キーボードならキーの形、コントローラーなら色付きのボタンを描く。機器が変わると描き直す。
+## どれも黒いボタンで、キーボードは白い文字、コントローラーの顔ボタンは色付きの文字（記号）で描く。機器が変わると描き直す。
 ## 使う側は [member action] にアクション名を入れて置くだけでよい
 
 ## アイコンにする入力アクションの名前（project.godot の入力設定の名前）
@@ -20,38 +20,43 @@ const TEXT_PADDING: float = 7.0
 ## PlayStation の記号（×○□△）の線の太さ（ピクセル）と、ボタンに対する記号の大きさの割合
 const SYMBOL_WIDTH: float = 2.5
 const SYMBOL_SCALE: float = 0.28
+## □ は形が大きく見えるので、ほかの記号よりこの割合だけ小さく描く
+const SQUARE_SCALE: float = 0.75
+## △ の高さの半分を、横幅の半分に対してこの割合にする（正三角形に近い形）
+const TRIANGLE_HEIGHT_SCALE: float = 0.875
 
-## キーボードのキーの色
-const KEY_COLOR := Color(0.9, 0.92, 0.95)
-const KEY_TEXT_COLOR := Color(0.1, 0.1, 0.15)
-## コントローラーの、色のないボタン（肩ボタン・十字キーなど）の色
-const PAD_BUTTON_COLOR := Color(0.18, 0.2, 0.25)
-const PAD_TEXT_COLOR := Color(0.95, 0.95, 1.0)
-## ボタンのふちの色（暗い背景でも形が見えるように）
-const OUTLINE_COLOR := Color(0, 0, 0, 0.6)
+## ボタンの色（キーボードのキーも、コントローラーのボタンも同じ黒）
+const BUTTON_COLOR := Color(0.06, 0.06, 0.08)
+## 色の決まっていない文字（キーボードのキー・肩ボタン・十字キーなど）の色
+const TEXT_COLOR := Color(0.95, 0.95, 1.0)
+## ボタンのふちの色。暗い背景でも黒いボタンの形が見えるように明るくする
+const BORDER_COLOR := Color(0.75, 0.78, 0.85, 0.8)
+## ふちの太さ（ピクセル）
+const BORDER_WIDTH: float = 1.5
 ## スティックの頭（倒している向きに寄せて描く丸）の色、大きさ（土台に対する割合）、寄せる量（土台の半径に対する割合）
-const STICK_HEAD_COLOR := Color(0.55, 0.58, 0.65)
+const STICK_HEAD_COLOR := Color(0.3, 0.32, 0.38)
 const STICK_HEAD_SCALE: float = 0.6
 const STICK_TILT: float = 0.35
 ## スティックの軸の番号。0, 1 が左スティック、2, 3 が右スティック（それより後ろはトリガー）
 const LEFT_STICK_AXES: Array[int] = [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]
 const RIGHT_STICK_AXES: Array[int] = [JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y]
 
-## 顔ボタン（右手の 4 つ）の見た目。ボタン番号 → [文字, 色]。
+## 顔ボタン（右手の 4 つ）の文字と、その文字の色。ボタン番号 → [文字, 色]。
 ## ボタン番号は Godot の決まりで 0=下、1=右、2=左、3=上
 const XBOX_FACE := {
-	0: ["A", Color(0.36, 0.75, 0.25)],
-	1: ["B", Color(0.86, 0.25, 0.22)],
-	2: ["X", Color(0.2, 0.5, 0.95)],
-	3: ["Y", Color(0.95, 0.75, 0.15)],
+	0: ["A", Color(0.45, 0.85, 0.3)],
+	1: ["B", Color(1.0, 0.35, 0.3)],
+	2: ["X", Color(0.35, 0.6, 1.0)],
+	3: ["Y", Color(1.0, 0.8, 0.2)],
 }
+## Switch のボタンは文字が白いので、すべて白にする
 const NINTENDO_FACE := {
-	0: ["B", Color(0.95, 0.75, 0.15)],
-	1: ["A", Color(0.86, 0.25, 0.22)],
-	2: ["Y", Color(0.36, 0.75, 0.25)],
-	3: ["X", Color(0.2, 0.5, 0.95)],
+	0: ["B", TEXT_COLOR],
+	1: ["A", TEXT_COLOR],
+	2: ["Y", TEXT_COLOR],
+	3: ["X", TEXT_COLOR],
 }
-## PlayStation の顔ボタンの記号の色（ボタン自体は黒）。0=×、1=○、2=□、3=△
+## PlayStation の顔ボタンの記号の色。0=×、1=○、2=□、3=△
 const PLAYSTATION_FACE_COLORS := {
 	0: Color(0.5, 0.65, 1.0),
 	1: Color(1.0, 0.4, 0.4),
@@ -77,7 +82,7 @@ func _ready() -> void:
 func _draw() -> void:
 	var input := InputDevice.get_action_input(action)
 	if input is InputEventKey:
-		draw_text_button(get_key_text(input), KEY_COLOR, KEY_TEXT_COLOR)
+		draw_text_button(get_key_text(input))
 	elif input is InputEventJoypadButton:
 		draw_pad_button(input.button_index)
 	elif input is InputEventJoypadMotion:
@@ -128,22 +133,26 @@ func get_other_button_text(button_index: int) -> String:
 
 func draw_pad_button(button_index: int) -> void:
 	if button_index >= FACE_BUTTON_COUNT:
-		draw_text_button(get_other_button_text(button_index), PAD_BUTTON_COLOR, PAD_TEXT_COLOR)
+		draw_text_button(get_other_button_text(button_index))
 		return
 
 	var center := size / 2.0
 	var radius := ICON_SIZE / 2.0
 	match InputDevice.current:
 		InputDevice.Type.PLAYSTATION:
-			draw_circle(center, radius, OUTLINE_COLOR, true, -1.0, true)
-			draw_circle(center, radius - 1.0, PAD_BUTTON_COLOR, true, -1.0, true)
+			draw_round_button(center, radius)
 			draw_playstation_symbol(button_index, center, radius * SYMBOL_SCALE * 2.0)
 		_:
 			var face: Dictionary = NINTENDO_FACE if InputDevice.current == InputDevice.Type.NINTENDO else XBOX_FACE
 			var style: Array = face[button_index]
-			draw_circle(center, radius, OUTLINE_COLOR, true, -1.0, true)
-			draw_circle(center, radius - 1.0, style[1], true, -1.0, true)
-			draw_centered_text(style[0], PAD_TEXT_COLOR)
+			draw_round_button(center, radius)
+			draw_centered_text(style[0], style[1])
+
+
+## 丸い黒いボタンを、明るいふちつきで描く
+func draw_round_button(center: Vector2, radius: float) -> void:
+	draw_circle(center, radius, BORDER_COLOR, true, -1.0, true)
+	draw_circle(center, radius - BORDER_WIDTH, BUTTON_COLOR, true, -1.0, true)
 
 
 ## スティックを描く。土台の丸の上に、倒す向き（[param axis] と [param axis_value] の符号）へ寄せた頭を描き、
@@ -151,7 +160,7 @@ func draw_pad_button(button_index: int) -> void:
 func draw_stick(axis: int, axis_value: float) -> void:
 	var is_left := axis in LEFT_STICK_AXES
 	if not is_left and not axis in RIGHT_STICK_AXES:
-		draw_text_button("?", PAD_BUTTON_COLOR, PAD_TEXT_COLOR)
+		draw_text_button("?")
 		return
 
 	var center := size / 2.0
@@ -159,10 +168,9 @@ func draw_stick(axis: int, axis_value: float) -> void:
 	var direction := Vector2(signf(axis_value), 0) if axis in [JOY_AXIS_LEFT_X, JOY_AXIS_RIGHT_X] \
 			else Vector2(0, signf(axis_value))
 	var head_center := center + direction * radius * STICK_TILT
-	draw_circle(center, radius, OUTLINE_COLOR, true, -1.0, true)
-	draw_circle(center, radius - 1.0, PAD_BUTTON_COLOR, true, -1.0, true)
+	draw_round_button(center, radius)
 	draw_circle(head_center, radius * STICK_HEAD_SCALE, STICK_HEAD_COLOR, true, -1.0, true)
-	draw_centered_text("L" if is_left else "R", PAD_TEXT_COLOR, head_center - center)
+	draw_centered_text("L" if is_left else "R", TEXT_COLOR, head_center - center)
 
 
 ## PlayStation の記号を描く。[param half] は記号の中心から端までの長さ
@@ -175,27 +183,30 @@ func draw_playstation_symbol(button_index: int, center: Vector2, half: float) ->
 		1:
 			draw_arc(center, half, 0.0, TAU, 24, color, SYMBOL_WIDTH, true)
 		2:
+			half *= SQUARE_SCALE
 			var corners := PackedVector2Array([
 				center + Vector2(-half, -half), center + Vector2(half, -half),
 				center + Vector2(half, half), center + Vector2(-half, half), center + Vector2(-half, -half),
 			])
 			draw_polyline(corners, color, SYMBOL_WIDTH, true)
 		3:
-			var top := center + Vector2(0, -half)
-			var right := center + Vector2(half, half * 0.75)
-			var left := center + Vector2(-half, half * 0.75)
+			# 上の角と下の辺を中心から同じ距離にして、ボタンの真ん中にくるようにする
+			var height := half * TRIANGLE_HEIGHT_SCALE
+			var top := center + Vector2(0, -height)
+			var right := center + Vector2(half, height)
+			var left := center + Vector2(-half, height)
 			draw_polyline(PackedVector2Array([top, right, left, top]), color, SYMBOL_WIDTH, true)
 
 
-## 角丸の四角に文字を書いたボタンを描く
-func draw_text_button(text: String, color: Color, text_color: Color) -> void:
+## 角丸の黒い四角に、白い文字を書いたボタンを描く
+func draw_text_button(text: String) -> void:
 	var box := StyleBoxFlat.new()
-	box.bg_color = color
+	box.bg_color = BUTTON_COLOR
 	box.set_corner_radius_all(CORNER_RADIUS)
-	box.set_border_width_all(1)
-	box.border_color = OUTLINE_COLOR
+	box.set_border_width_all(ceili(BORDER_WIDTH))
+	box.border_color = BORDER_COLOR
 	draw_style_box(box, Rect2(Vector2.ZERO, size))
-	draw_centered_text(text, text_color)
+	draw_centered_text(text, TEXT_COLOR)
 
 
 ## 文字をアイコンの真ん中に書く。[param offset] だけ真ん中からずらせる。
@@ -204,8 +215,6 @@ func draw_text_button(text: String, color: Color, text_color: Color) -> void:
 func draw_centered_text(text: String, color: Color, offset := Vector2.ZERO) -> void:
 	var font := get_theme_default_font()
 	var ink := get_ink_rect(text, font)
-	# 基準線より下にはみ出す部分（Space の p など）は数えない。数えると文字全体が上に寄って見える
-	ink.end.y = minf(ink.end.y, 0.0)
 	var text_position := size / 2.0 - ink.get_center() + offset
 	draw_string(font, text_position, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, color)
 
