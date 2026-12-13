@@ -2,6 +2,8 @@ class_name Enemy
 extends CharacterBody2D
 
 signal defeated
+## ダメージを受けたとき。[param amount] は受けたダメージ、[param position] は体の中心（ワールド座標）
+signal damaged(amount: int, position: Vector2)
 
 # =========================
 # HP
@@ -271,6 +273,7 @@ func take_damage(damage: int) -> void:
 
 	hp = maxi(hp - damage, 0)
 	hp_bar.value = hp
+	damaged.emit(damage, get_body_center())
 
 	if hp <= 0:
 		die()
