@@ -5,6 +5,8 @@ extends CharacterBody2D
 signal hp_changed(hp: int, max_hp: int)
 ## HP が 0 になったとき
 signal died
+## ダメージを受けたとき。[param amount] は受けたダメージ
+signal damaged(amount: int)
 
 # 基本移動
 ## 左右に走る速さ（ピクセル/秒）
@@ -49,7 +51,7 @@ const ATTACK_BOX_OFFSET := Vector2(50, -75)
 const MELEE_KNOCKBACK_SPEED: float = 600.0
 const MELEE_KNOCKBACK_DURATION: float = 0.18
 ## 近接攻撃が当たったときのカメラの揺れの強さと時間（秒）
-const MELEE_SHAKE_STRENGTH: float = 5.0
+const MELEE_SHAKE_STRENGTH: float = 10.0
 const MELEE_SHAKE_DURATION: float = 0.12
 
 # 銃撃
@@ -58,7 +60,7 @@ const SHOOT_COOLDOWN = 0.25
 ## 弾とマズルフラッシュを出す位置（体の中心から。x は向いている方向へ、y はマイナスで上）。手の高さに合わせてある
 const MUZZLE_OFFSET := Vector2(30, -68)
 ## 弾が当たったときのカメラの揺れの強さと時間（秒）
-const BULLET_SHAKE_STRENGTH: float = 2.0
+const BULLET_SHAKE_STRENGTH: float = 4.0
 const BULLET_SHAKE_DURATION: float = 0.08
 var shoot_cooldown_time = 0.0
 
@@ -75,6 +77,9 @@ const MIN_DASH_COOLDOWN = 0.2
 ## スキルなしのときの最大 HP
 const BASE_MAX_HP: int = 500
 const INVINCIBLE_DURATION = 3.0
+## ダメージを受けたときのカメラの揺れの強さと時間（秒）。攻撃を当てたときより少し強く長くして、食らった感じを出す
+const DAMAGED_SHAKE_STRENGTH: float = 16.0
+const DAMAGED_SHAKE_DURATION: float = 0.2
 var invincible_time = 0.0
 var original_color: Color
 
@@ -310,6 +315,8 @@ func take_damage(damage):
 	hp = max(hp - damage, 0)
 	invincible_time = INVINCIBLE_DURATION
 	set_character_color(Color.RED)
+	$Camera2D.shake(DAMAGED_SHAKE_STRENGTH, DAMAGED_SHAKE_DURATION)
+	damaged.emit(damage)
 	hp_changed.emit(hp, max_hp)
 	if hp <= 0:
 		die()

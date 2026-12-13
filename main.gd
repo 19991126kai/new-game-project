@@ -1,6 +1,6 @@
 extends Node2D
 ## ゲーム全体の進行役。
-## 部屋の入れ替えと暗転、HUD、経験値とレベルアップ、クリア報酬のスキルアイテム、プレイ結果とリトライを担当する。
+## 部屋の入れ替えと暗転、HUD、経験値とレベルアップ、クリア報酬のスキルアイテム、浮かぶ文字（ダメージなど）、プレイ結果とリトライを担当する。
 ## 一時停止は Godot の一時停止機能（get_tree().paused）を使う。
 ## World（プレイヤー・部屋・弾）は一時停止で止まり、Main と HUD は止まらない。
 
@@ -55,6 +55,38 @@ const EXP_LABEL_FONT_SIZE: int = 18
 ## 経験値表示を、撃破数の表示からどれだけ下にずらすか
 const EXP_LABEL_OFFSET := Vector2(0, 30)
 
+# 浮かぶ文字（ダメージの数字、レベルアップなど）
+
+## 浮かぶ文字を出す画面の層。HUD と同じ高さ
+const POPUP_LAYER: int = 1
+## 敵が受けたダメージの数字の色と大きさ
+const ENEMY_DAMAGE_COLOR := Color(1.0, 1.0, 1.0)
+const ENEMY_DAMAGE_FONT_SIZE: int = 24
+## 敵のダメージの数字を、敵の体の中心からどれだけ上に出すか（ワールドのピクセル）
+const ENEMY_DAMAGE_OFFSET := Vector2(0, -80)
+## 敵のダメージの数字を左右にばらつかせる幅（ワールドのピクセル）。続けて当てたときに重ならないように
+const ENEMY_DAMAGE_SPREAD: float = 40.0
+## プレイヤーが受けたダメージの数字の色と大きさ
+const PLAYER_DAMAGE_COLOR := Color(1.0, 0.3, 0.3)
+const PLAYER_DAMAGE_FONT_SIZE: int = 26
+## プレイヤーが受けたダメージの数字が動く高さ（画面のピクセル）。マイナスなので、敵の数字とは逆に下がる
+const PLAYER_DAMAGE_RISE: float = -40.0
+## プレイヤーが受けたダメージの数字を出し始める位置（足元から。ワールドのピクセル）。
+## 下がり終わりが頭の上に来るよう、頭より高いところから出す（カメラ 0.8 倍なので、画面の 40 ピクセルはワールドの 50 ピクセル）
+const PLAYER_DAMAGE_OFFSET := Vector2(0, -235)
+## プレイヤーの頭の上の位置（足元から。ワールドのピクセル）。絵は当たり判定より背が高いので、絵の頭に合わせる
+const PLAYER_HEAD_OFFSET := Vector2(0, -185)
+## レベルアップの文字の色と大きさ
+const LEVEL_UP_COLOR := Color(1.0, 0.85, 0.2)
+const LEVEL_UP_FONT_SIZE: int = 30
+## スキルを取ったときの文字の色
+const SKILL_GOT_COLOR := Color(0.45, 0.9, 1.0)
+## 見出し（LEVEL UP! やスキル名）と説明を出している時間（秒）。説明を読めるように長めにする
+const HEADLINE_DURATION: float = 2.0
+## 見出しの下に出す説明の文字の大きさと、見出しからの間（画面のピクセル）
+const POPUP_DETAIL_FONT_SIZE: int = 18
+const POPUP_DETAIL_GAP: float = 4.0
+
 var current_room: Room
 var current_room_scene: PackedScene
 var is_changing_room: bool = false
@@ -71,6 +103,7 @@ var is_run_over: bool = false
 
 var exp_label: Label
 var hp_gauge: HPGauge
+var popup_layer: CanvasLayer
 var fade_rect: ColorRect
 
 @onready var world: Node2D = $World
@@ -90,6 +123,7 @@ func _ready() -> void:
 	_on_player_hp_changed(Player.BASE_MAX_HP, Player.BASE_MAX_HP)
 	player.hp_changed.connect(_on_player_hp_changed)
 	player.died.connect(game_over)
+	player.damaged.connect(_on_player_damaged)
 	skill_pool = load_skills()
 
 	result_label.visible = false
@@ -97,6 +131,7 @@ func _ready() -> void:
 	level_up_panel.visible = false
 
 	create_exp_label()
+	create_popup_layer()
 	create_fade_rect()
 	update_exp_label()
 
@@ -132,6 +167,7 @@ func change_room(is_hard_route: bool) -> void:
 
 	if current_room != null:
 		current_room.queue_free()
+	clear_popups()
 	load_room(pick_next_room_scene(), is_hard_route)
 
 	await fade_to(0.0)
@@ -150,6 +186,7 @@ func load_room(scene: PackedScene, is_hard_route: bool) -> void:
 
 	current_room.enemy_defeated.connect(on_enemy_defeated.bind(is_boss_room))
 	current_room.enemy_defeated.connect(player.on_enemy_killed)
+	current_room.enemy_damaged.connect(_on_enemy_damaged)
 	current_room.exit_entered.connect(_on_room_exit_entered)
 	# 敵が倒れた物理処理の途中で当たり判定を足さないよう、少し後ろにずらして出す
 	current_room.cleared.connect(spawn_reward_items, CONNECT_DEFERRED)
@@ -222,12 +259,16 @@ func gain_exp(amount: int) -> void:
 		return
 
 	current_exp += amount
+	var levels_gained := 0
 	while current_exp >= exp_to_next_level:
 		current_exp -= exp_to_next_level
 		player_level += 1
+		levels_gained += 1
 		player.add_skill(LEVEL_UP_BONUS)
 
 	update_exp_label()
+	if levels_gained > 0:
+		show_level_up(levels_gained)
 
 
 func create_exp_label() -> void:
@@ -312,6 +353,7 @@ func find_floor_y(x: float, from_y: float) -> float:
 ## スキルアイテムが取られたとき。スキルをプレイヤーに渡し、残りのアイテムは消す
 func _on_reward_item_picked(item: SkillItem) -> void:
 	player.add_skill(item.skill)
+	show_headline(item.skill.display_name, item.skill.description, SKILL_GOT_COLOR)
 	for reward in reward_items:
 		reward.queue_free()
 	reward_items.clear()
@@ -331,6 +373,57 @@ func create_hp_gauge() -> void:
 
 func _on_player_hp_changed(hp: int, max_hp: int) -> void:
 	hp_gauge.set_hp(hp, max_hp)
+
+
+# 浮かぶ文字
+
+func create_popup_layer() -> void:
+	popup_layer = CanvasLayer.new()
+	popup_layer.name = "PopupLayer"
+	popup_layer.layer = POPUP_LAYER
+	add_child(popup_layer)
+
+
+## 世界の [param at] に、浮かび上がって消える文字を出す。
+## [param target] を渡すと、その位置から [param at] だけずらした所についていく。[param duration] は出ている時間（秒）。
+## [param rise] は浮かび上がる高さ（画面のピクセル）で、マイナスにすると下がる
+func show_popup(text: String, color: Color, font_size: int, at: Vector2,
+		target: Node2D = null, screen_offset: Vector2 = Vector2.ZERO, duration: float = PopupText.DEFAULT_LIFETIME,
+		rise: float = PopupText.DEFAULT_RISE_HEIGHT) -> void:
+	var popup := PopupText.new()
+	popup.setup(text, color, font_size, world, at, target, screen_offset, duration, rise)
+	popup_layer.add_child(popup)
+
+
+## プレイヤーの頭の上に、見出しとその下の説明を [constant HEADLINE_DURATION] 秒出す（レベルアップ、スキル取得など）
+func show_headline(headline: String, detail: String, color: Color) -> void:
+	show_popup(headline, color, LEVEL_UP_FONT_SIZE, PLAYER_HEAD_OFFSET, player, Vector2.ZERO, HEADLINE_DURATION)
+	# 説明は見出しのすぐ下。文字の下の端を見出しの下の端より、説明 1 行分下げる
+	var detail_offset := Vector2(0, POPUP_DETAIL_FONT_SIZE + POPUP_DETAIL_GAP)
+	show_popup(detail, Color.WHITE, POPUP_DETAIL_FONT_SIZE, PLAYER_HEAD_OFFSET, player, detail_offset, HEADLINE_DURATION)
+
+
+func show_level_up(levels_gained: int) -> void:
+	var detail := LEVEL_UP_BONUS.description
+	if levels_gained > 1:
+		detail += " ×%d" % levels_gained
+	show_headline("LEVEL UP!  LV.%d" % player_level, detail, LEVEL_UP_COLOR)
+
+
+## 部屋を入れ替えるとき、前の部屋の位置に出ていた文字を消す
+func clear_popups() -> void:
+	for popup in popup_layer.get_children():
+		popup.queue_free()
+
+
+func _on_enemy_damaged(amount: int, enemy_position: Vector2) -> void:
+	var spread := randf_range(-ENEMY_DAMAGE_SPREAD, ENEMY_DAMAGE_SPREAD)
+	show_popup(str(amount), ENEMY_DAMAGE_COLOR, ENEMY_DAMAGE_FONT_SIZE, enemy_position + ENEMY_DAMAGE_OFFSET + Vector2(spread, 0))
+
+
+func _on_player_damaged(amount: int) -> void:
+	show_popup(str(amount), PLAYER_DAMAGE_COLOR, PLAYER_DAMAGE_FONT_SIZE, PLAYER_DAMAGE_OFFSET, player,
+			Vector2.ZERO, PopupText.DEFAULT_LIFETIME, PLAYER_DAMAGE_RISE)
 
 
 # プレイ結果
