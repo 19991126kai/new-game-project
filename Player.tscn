@@ -9,7 +9,7 @@
 [ext_resource type="Texture2D" uid="uid://bj2kpe6ecss84" path="res://Assets/Characters/attack.png" id="6_tdg3f"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_xhfnw"]
-size = Vector2(32, 32)
+size = Vector2(36, 120)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_clr3s"]
 size = Vector2(50, 40)
@@ -344,6 +344,7 @@ scale = Vector2(0.175, 0.175)
 texture = ExtResource("2_kpjcp")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=461499286]
+position = Vector2(0, -44)
 shape = SubResource("RectangleShape2D_xhfnw")
 
 [node name="AttackArea" type="Area2D" parent="." unique_id=261215776]
