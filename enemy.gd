@@ -392,6 +392,11 @@ func receive_hit(damage: int, source_position: Vector2, hit_position: Vector2, k
 	effect.global_position = hit_position
 
 
+## 体の中心の位置（ワールド座標）。足元ではなく、体の当たり判定の真ん中
+func get_body_center() -> Vector2:
+	return $CollisionShape2D.global_position
+
+
 ## 向いている方向の刃の当たり判定（[constant ATTACK_BOX_SIZE]）に、プレイヤーの体が重なっているか
 func is_player_in_attack_box() -> bool:
 	var facing := -1.0 if enemy_sprite.flip_h else 1.0

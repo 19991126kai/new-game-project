@@ -84,6 +84,8 @@ const BASE_BULLET_DAMAGE: int = 1
 
 ## 取ったスキル。同じスキルを重ねて取ると、同じものが複数入る
 var skills: Array[Skill] = []
+## 発動中の一時的な能力アップ。1 つが { "modifiers": Array[StatModifier], "time_left": 残り秒数 }
+var buffs: Array[Dictionary] = []
 
 # スキルを反映した能力値（recalculate_stats() で計算し直す）
 var max_hp: int = BASE_MAX_HP
@@ -105,12 +107,12 @@ func _ready():
 		sprite.visible = false
 		sprite.stop()
 	attack_sprite.animation_finished.connect(_on_attack_animation_finished)
-
 func _physics_process(delta):
 	# タイマー更新
 	dash_cooldown_time = max(dash_cooldown_time - delta, 0.0)
 	attack_cooldown_time = max(attack_cooldown_time - delta, 0.0)
 	shoot_cooldown_time = max(shoot_cooldown_time - delta, 0.0)
+	update_buffs(delta)
 	muzzle_flash_time = max(muzzle_flash_time - delta, 0.0)
 	if muzzle_flash_time <= 0.0:
 		muzzle_flash.visible = false
@@ -300,6 +302,8 @@ func take_damage(damage):
 	hp_changed.emit(hp, max_hp)
 	if hp <= 0:
 		die()
+		return
+	activate_triggered_effects(TriggeredEffect.Trigger.PLAYER_DAMAGED, global_position)
 
 func die():
 	set_physics_process(false)
@@ -335,6 +339,37 @@ func add_skill(skill: Skill) -> void:
 	hp_changed.emit(hp, max_hp)
 
 
+## 敵が倒れたときに呼ぶ。[param position] は倒れた敵の体の中心
+func on_enemy_killed(position: Vector2) -> void:
+	activate_triggered_effects(TriggeredEffect.Trigger.ENEMY_KILLED, position)
+
+
+## 取ったスキルのうち、きっかけが [param trigger] の効果を全部発動する
+func activate_triggered_effects(trigger: TriggeredEffect.Trigger, position: Vector2) -> void:
+	for skill in skills:
+		for effect in skill.triggered_effects:
+			if effect.trigger == trigger:
+				effect.activate(self, position)
+
+
+## 一時的な能力アップを足す。[param duration] 秒たつと消える
+func add_buff(modifiers: Array[StatModifier], duration: float) -> void:
+	buffs.append({"modifiers": modifiers, "time_left": duration})
+	recalculate_stats()
+
+
+func update_buffs(delta: float) -> void:
+	if buffs.is_empty():
+		return
+	var expired := false
+	for i in range(buffs.size() - 1, -1, -1):
+		buffs[i].time_left -= delta
+		if buffs[i].time_left <= 0.0:
+			buffs.remove_at(i)
+			expired = true
+	if expired:
+		recalculate_stats()
+
 
 func recalculate_stats() -> void:
 	max_hp = roundi(calc_stat(StatModifier.Stat.MAX_HP, BASE_MAX_HP))
@@ -346,17 +381,26 @@ func recalculate_stats() -> void:
 	dash_cooldown = maxf(calc_stat(StatModifier.Stat.DASH_COOLDOWN, DASH_COOLDOWN), MIN_DASH_COOLDOWN)
 
 
-## 元の値 [param base] に、取ったスキルの効果をかけた値。足し算を先に、掛け算をあとにする
+## 元の値 [param base] に、取ったスキルと発動中の能力アップの効果をかけた値。足し算を先に、掛け算をあとにする
 func calc_stat(target: StatModifier.Stat, base: float) -> float:
 	var added := 0.0
 	var multiplier := 1.0
-	for skill in skills:
-		for modifier in skill.modifiers:
-			if modifier.stat != target:
-				continue
-			match modifier.operation:
-				StatModifier.Operation.ADD:
-					added += modifier.value
-				StatModifier.Operation.MULTIPLY:
-					multiplier *= modifier.value
+	for modifier in get_active_modifiers():
+		if modifier.stat != target:
+			continue
+		match modifier.operation:
+			StatModifier.Operation.ADD:
+				added += modifier.value
+			StatModifier.Operation.MULTIPLY:
+				multiplier *= modifier.value
 	return (base + added) * multiplier
+
+
+## 今効いている能力値の変化を全部集める（スキルのぶんと、発動中の能力アップのぶん）
+func get_active_modifiers() -> Array[StatModifier]:
+	var result: Array[StatModifier] = []
+	for skill in skills:
+		result.append_array(skill.modifiers)
+	for buff in buffs:
+		result.append_array(buff.modifiers)
+	return result
