@@ -3,8 +3,8 @@ extends Node2D
 ## 1 部屋分のシーンに付けるスクリプト。
 ## 敵を出現位置（EnemySpawns の Marker2D）から出し、全滅させたら出口（Exits の RoomExit）を開く。
 
-## 部屋の敵を 1 体倒すたびに出す
-signal enemy_defeated
+## 部屋の敵を 1 体倒すたびに出す。[param position] は倒れた敵の体の中心
+signal enemy_defeated(position: Vector2)
 ## プレイヤーが開いた出口に入ったときに出す。[param exit] は入った出口
 signal exit_entered(exit: RoomExit)
 
@@ -127,7 +127,7 @@ func clear() -> void:
 
 func _on_enemy_defeated(enemy: Enemy) -> void:
 	alive_enemies.erase(enemy)
-	enemy_defeated.emit()
+	enemy_defeated.emit(enemy.get_body_center())
 
 	if enemies_to_spawn <= 0 and alive_enemies.is_empty():
 		clear()

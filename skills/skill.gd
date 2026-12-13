@@ -9,3 +9,5 @@ extends Resource
 @export_multiline var description: String = ""
 ## 能力値を変える効果
 @export var modifiers: Array[StatModifier] = []
+## 「〇〇したとき△△する」効果
+@export var triggered_effects: Array[TriggeredEffect] = []

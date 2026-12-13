@@ -146,6 +146,7 @@ func load_room(scene: PackedScene, is_hard_route: bool) -> void:
 	world.move_child(current_room, 0)
 
 	current_room.enemy_defeated.connect(on_enemy_defeated.bind(is_boss_room))
+	current_room.enemy_defeated.connect(player.on_enemy_killed)
 	current_room.exit_entered.connect(_on_room_exit_entered)
 
 	player.global_position = current_room.get_player_start_position()
@@ -201,7 +202,7 @@ func _on_room_exit_entered(exit: RoomExit) -> void:
 
 # 撃破数と経験値
 
-func on_enemy_defeated(is_boss_room: bool) -> void:
+func on_enemy_defeated(_position: Vector2, is_boss_room: bool) -> void:
 	kill_count += 1
 	update_kill_label()
 	if is_boss_room:
