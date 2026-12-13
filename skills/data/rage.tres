@@ -8,12 +8,12 @@
 [sub_resource type="Resource" id="Resource_m5oqr"]
 script = ExtResource("1_crg6r")
 stat = 1
-value = 2.0
+value = 200.0
 
 [sub_resource type="Resource" id="Resource_ytsf8"]
 script = ExtResource("1_crg6r")
 stat = 2
-value = 2.0
+value = 200.0
 
 [sub_resource type="Resource" id="Resource_0fk31"]
 script = ExtResource("4_v576g")
@@ -23,5 +23,5 @@ trigger = 1
 [resource]
 script = ExtResource("2_td4af")
 display_name = "逆上"
-description = "被弾すると 4 秒間、近接・射撃のダメージ +2"
+description = "被弾すると 4 秒間、近接・射撃のダメージ +200"
 triggered_effects = Array[ExtResource("3_x0ykr")]([SubResource("Resource_0fk31")])

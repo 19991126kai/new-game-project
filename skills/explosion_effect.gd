@@ -7,7 +7,7 @@ const KNOCKBACK_SPEED: float = 400.0
 const KNOCKBACK_DURATION: float = 0.15
 
 ## 範囲内の敵に与えるダメージ
-@export var damage: int = 2
+@export var damage: int = 200
 ## 爆発の半径（ピクセル）
 @export var radius: float = 120.0
 

@@ -8,13 +8,13 @@ signal defeated
 # =========================
 
 ## 通常の装甲兵の最大 HP
-const BASE_MAX_HP: int = 3
+const BASE_MAX_HP: int = 300
 ## 仮ボスの最大 HP
-const BOSS_MAX_HP: int = 18
+const BOSS_MAX_HP: int = 1800
 ## 通常の装甲兵の攻撃ダメージ
-const BASE_ATTACK_DAMAGE: int = 1
+const BASE_ATTACK_DAMAGE: int = 100
 ## 仮ボスの攻撃ダメージ
-const BOSS_ATTACK_DAMAGE: int = 2
+const BOSS_ATTACK_DAMAGE: int = 200
 ## 通常の装甲兵と見分けるための仮ボスの色
 const BOSS_COLOR: Color = Color(1.0, 0.55, 0.75)
 

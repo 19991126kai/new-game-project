@@ -7,9 +7,10 @@
 
 [sub_resource type="Resource" id="Resource_wnjt7"]
 script = ExtResource("4_0j55r")
+damage = 200
 
 [resource]
 script = ExtResource("2_155f6")
 display_name = "連鎖爆破"
-description = "敵を倒すと爆発し、周りの敵に 2 ダメージ"
+description = "敵を倒すと爆発し、周りの敵に 200 ダメージ"
 triggered_effects = Array[ExtResource("3_udc8f")]([SubResource("Resource_wnjt7")])

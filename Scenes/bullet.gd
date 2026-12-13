@@ -16,7 +16,7 @@ const HIT_COLLISION_MASK: int = 1
 ## 撃った本人。自分には当たらないようにする
 var shooter_rid: RID
 ## 敵に与えるダメージ
-var damage: int = 1
+var damage: int = 100
 ## 飛ぶ向き（1 で右、-1 で左）
 var direction: int = 1
 var traveled_distance: float = 0.0

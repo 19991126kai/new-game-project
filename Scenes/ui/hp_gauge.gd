@@ -16,8 +16,8 @@ const BACKGROUND_COLOR := Color(0.05, 0.05, 0.08, 0.85)
 ## 枠の色と太さ（ピクセル）
 const FRAME_COLOR := Color(0.85, 0.88, 0.95)
 const FRAME_WIDTH: int = 2
-## 目盛り 1 つあたりの HP。1 なら HP 1 ごとに区切る
-const HP_PER_TICK: int = 1
+## 目盛り 1 つあたりの HP。100 なら HP 100 ごとに区切る
+const HP_PER_TICK: int = 100
 ## 目盛りの色と太さ（ピクセル）
 const TICK_COLOR := Color(0.05, 0.05, 0.08, 0.7)
 const TICK_WIDTH: float = 2.0
