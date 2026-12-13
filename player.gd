@@ -64,6 +64,19 @@ const BULLET_SHAKE_STRENGTH: float = 4.0
 const BULLET_SHAKE_DURATION: float = 0.08
 var shoot_cooldown_time = 0.0
 
+# 攻撃中の動き
+
+## 攻撃ごとに、出している間も動けるかどうか（スキルなしのとき）。
+## false の攻撃を出している間は、左右の移動・ジャンプ・ダッシュ・振り向きができない。空中で出したときは横の勢いのまま落ちる。
+## スキルの movable_attacks に入っている攻撃は、ここが false でも動ける
+const BASE_MOVABLE_ATTACKS := {
+	AttackType.Type.MELEE: false,
+	AttackType.Type.SHOOT: false,
+}
+## 射撃したあと止まる時間（秒）。近接攻撃はアニメーションが終わるまで止まる
+const SHOOT_LOCK_DURATION: float = 0.15
+var shoot_lock_time: float = 0.0
+
 # マズルフラッシュ
 const MUZZLE_FLASH_DURATION = 0.08
 var muzzle_flash_time = 0.0
@@ -127,6 +140,7 @@ func _physics_process(delta):
 	dash_cooldown_time = max(dash_cooldown_time - delta, 0.0)
 	attack_cooldown_time = max(attack_cooldown_time - delta, 0.0)
 	shoot_cooldown_time = max(shoot_cooldown_time - delta, 0.0)
+	shoot_lock_time = maxf(shoot_lock_time - delta, 0.0)
 	update_buffs(delta)
 	muzzle_flash_time = max(muzzle_flash_time - delta, 0.0)
 	if muzzle_flash_time <= 0.0:
@@ -137,12 +151,31 @@ func _physics_process(delta):
 		if invincible_time <= 0.0:
 			set_character_color(original_color)
 
-	var direction = Input.get_axis("move_left", "move_right")
-	if direction != 0.0:
-		facing_direction = int(sign(direction))
+	var input_direction := Input.get_axis("move_left", "move_right")
+	if input_direction != 0.0 and not is_movement_locked():
+		facing_direction = int(sign(input_direction))
+
+	# 攻撃の開始は移動より先に行い、押したそのフレームから動けなくする
+	# 近接攻撃（当たり判定はアニメーションの途中で perform_attack() が出す）
+	if Input.is_action_just_pressed("attack") and attack_cooldown_time <= 0.0:
+		attack_cooldown_time = attack_cooldown
+		is_attacking = true
+		attack_sprite.frame = 0
+		attack_hit_done = false
+		attack_sprite.play("attack")
+
+	# 銃撃
+	if Input.is_action_just_pressed("shoot") and shoot_cooldown_time <= 0.0:
+		shoot_cooldown_time = shoot_cooldown
+		shoot_lock_time = SHOOT_LOCK_DURATION
+		shoot_bullet()
+
+	# 動けない攻撃を出している間は、移動の入力を受け付けない
+	var is_locked := is_movement_locked()
+	var direction := 0.0 if is_locked else input_direction
 
 	# ダッシュ開始
-	if Input.is_action_just_pressed("dash") and not is_dashing and dash_cooldown_time <= 0.0:
+	if Input.is_action_just_pressed("dash") and not is_locked and not is_dashing and dash_cooldown_time <= 0.0:
 		is_dashing = true
 		dash_time = DASH_DURATION
 		dash_cooldown_time = dash_cooldown
@@ -161,27 +194,18 @@ func _physics_process(delta):
 		if not is_on_floor():
 			var gravity := GRAVITY if velocity.y < 0.0 else FALL_GRAVITY
 			velocity.y = minf(velocity.y + gravity * delta, MAX_FALL_SPEED)
-		if Input.is_action_just_pressed("jump") and is_on_floor():
+		if Input.is_action_just_pressed("jump") and is_on_floor() and not is_locked:
 			velocity.y = JUMP_VELOCITY
-		if direction != 0.0:
+		if is_locked:
+			# 地上ではその場で止まり、空中では横の勢いのまま落ちる
+			if is_on_floor():
+				velocity.x = 0.0
+		elif direction != 0.0:
 			velocity.x = direction * move_speed
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, move_speed)
 
 	move_and_slide()
-
-	# 近接攻撃（当たり判定はアニメーションの途中で perform_attack() が出す）
-	if Input.is_action_just_pressed("attack") and attack_cooldown_time <= 0.0:
-		attack_cooldown_time = attack_cooldown
-		is_attacking = true
-		attack_sprite.frame = 0
-		attack_hit_done = false
-		attack_sprite.play("attack")
-
-	# 銃撃
-	if Input.is_action_just_pressed("shoot") and shoot_cooldown_time <= 0.0:
-		shoot_cooldown_time = shoot_cooldown
-		shoot_bullet()
 
 	# このフレームの状態を反映して表示を切り替える
 	update_animation(direction)
@@ -199,6 +223,26 @@ func _physics_process(delta):
 			afterimage_timer = AFTERIMAGE_INTERVAL
 	else:
 		afterimage_timer = 0.0
+
+## 出している間は動けない攻撃の最中か
+func is_movement_locked() -> bool:
+	if is_attacking and not can_move_while(AttackType.Type.MELEE):
+		return true
+	if shoot_lock_time > 0.0 and not can_move_while(AttackType.Type.SHOOT):
+		return true
+	return false
+
+
+## [param attack] を出している間も動けるか。攻撃ごとの設定（[constant BASE_MOVABLE_ATTACKS]）か、
+## 取ったスキルで動けるようになっていれば true
+func can_move_while(attack: AttackType.Type) -> bool:
+	if BASE_MOVABLE_ATTACKS[attack]:
+		return true
+	for skill in skills:
+		if attack in skill.movable_attacks:
+			return true
+	return false
+
 
 func update_animation(direction):
 	var face_left = facing_direction < 0
