@@ -1,6 +1,6 @@
 extends Node2D
 ## ゲーム全体の進行役。
-## 部屋の入れ替えと暗転、HUD、経験値とレベルアップ、プレイ結果とリトライを担当する。
+## 部屋の入れ替えと暗転、HUD、経験値とレベルアップ、クリア報酬のスキルアイテム、プレイ結果とリトライを担当する。
 ## 一時停止は Godot の一時停止機能（get_tree().paused）を使う。
 ## World（プレイヤー・部屋・弾）は一時停止で止まり、Main と HUD は止まらない。
 
@@ -26,17 +26,27 @@ const FADE_LAYER: int = 10
 const EXP_PER_KILL: int = 10
 ## レベルアップに必要な経験値
 const EXP_TO_LEVEL_UP: int = 100
+## レベルが 1 上がるたびに自動で入る能力アップ（最大 HP +1）。止まらずにそのまま続く
+const LEVEL_UP_BONUS: Skill = preload("res://skills/level_up_bonus.tres")
 
-# 強化候補
+# クリア報酬
 
-## レベルアップ時に出す強化候補の数
-const UPGRADE_CHOICE_COUNT: int = 3
-## レベルアップ画面が出てからボタンを押せるようになるまでの時間（秒）。
-## 戦闘中に押していたジャンプなどで、うっかり選ばないようにするため
-const LEVEL_UP_INPUT_DELAY: float = 0.4
-
-## スキルのデータ（.tres）を置くフォルダ。ここにあるスキルが全部、強化候補になる
+## スキルのデータ（.tres）を置くフォルダ。ここにあるスキルが全部、クリア報酬の候補になる
 const SKILL_DIR: String = "res://skills/data/"
+## 部屋をクリアしたときに出すスキルアイテムの数。1 つ取ると残りは消える
+const REWARD_ITEM_COUNT: int = 3
+## スキルアイテムどうしの横の間隔（ピクセル）
+const REWARD_ITEM_SPACING: float = 150.0
+## スキルアイテムを床からどれだけ上に浮かせるか（ピクセル）
+const REWARD_ITEM_HEIGHT: float = 60.0
+## 床を探すとき、どこまで下を調べるか（ピクセル）
+const REWARD_FLOOR_SEARCH_DEPTH: float = 2000.0
+## 床だけに当たる当たり判定のマスク（レイヤー 1。すり抜け床は含めない）
+const REWARD_FLOOR_MASK: int = 1
+## スキルアイテムを部屋の端からどれだけ離すか（ピクセル）
+const REWARD_EDGE_MARGIN: float = 80.0
+## スキルアイテムを出口からどれだけ離すか（ピクセル）。取ろうとしてうっかり出口に入らないように
+const REWARD_EXIT_CLEARANCE: float = 140.0
 
 # HUD
 
@@ -54,11 +64,9 @@ var kill_count: int = 0
 var player_level: int = 1
 var current_exp: int = 0
 var exp_to_next_level: int = EXP_TO_LEVEL_UP
-var pending_level_ups: int = 0
 
 var skill_pool: Array[Skill] = []
-var current_upgrades: Array[Skill] = []
-var is_selecting_upgrade: bool = false
+var reward_items: Array[SkillItem] = []
 var is_run_over: bool = false
 
 var exp_label: Label
@@ -71,12 +79,8 @@ var fade_rect: ColorRect
 @onready var kill_label: Label = $HUD/KillLabel
 @onready var result_label: Label = $HUD/GameOverLabel
 @onready var retry_label: Label = $HUD/RetryLabel
+## もう使っていない（レベルアップの選択画面）。Godot エディタで Main.tscn から消すまで隠しておく
 @onready var level_up_panel: PanelContainer = $HUD/LevelUpPanel
-@onready var upgrade_buttons: Array[Button] = [
-	$HUD/LevelUpPanel/VBoxContainer/UpgradeButton1,
-	$HUD/LevelUpPanel/VBoxContainer/UpgradeButton2,
-	$HUD/LevelUpPanel/VBoxContainer/UpgradeButton3,
-]
 
 
 func _ready() -> void:
@@ -89,9 +93,6 @@ func _ready() -> void:
 	result_label.visible = false
 	retry_label.visible = false
 	level_up_panel.visible = false
-
-	for i in upgrade_buttons.size():
-		upgrade_buttons[i].pressed.connect(select_upgrade_slot.bind(i))
 
 	create_exp_label()
 	create_fade_rect()
@@ -110,9 +111,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # 一時停止
 
-## レベルアップ中・部屋の切り替え中・結果表示中は World を止める
+## 部屋の切り替え中・結果表示中は World を止める
 func update_pause() -> void:
-	get_tree().paused = is_selecting_upgrade or is_changing_room or is_run_over
+	get_tree().paused = is_changing_room or is_run_over
 
 
 # 部屋
@@ -148,6 +149,9 @@ func load_room(scene: PackedScene, is_hard_route: bool) -> void:
 	current_room.enemy_defeated.connect(on_enemy_defeated.bind(is_boss_room))
 	current_room.enemy_defeated.connect(player.on_enemy_killed)
 	current_room.exit_entered.connect(_on_room_exit_entered)
+	# 敵が倒れた物理処理の途中で当たり判定を足さないよう、少し後ろにずらして出す
+	current_room.cleared.connect(spawn_reward_items, CONNECT_DEFERRED)
+	reward_items.clear()
 
 	player.global_position = current_room.get_player_start_position()
 	player.velocity = Vector2.ZERO
@@ -219,12 +223,9 @@ func gain_exp(amount: int) -> void:
 	while current_exp >= exp_to_next_level:
 		current_exp -= exp_to_next_level
 		player_level += 1
-		pending_level_ups += 1
+		player.add_skill(LEVEL_UP_BONUS)
 
 	update_exp_label()
-
-	if pending_level_ups > 0 and not is_selecting_upgrade:
-		show_level_up_panel()
 
 
 func create_exp_label() -> void:
@@ -246,26 +247,7 @@ func update_exp_label() -> void:
 	exp_label.text = "LV.%d  EXP: %d / %d" % [player_level, current_exp, exp_to_next_level]
 
 
-# レベルアップ
-
-func show_level_up_panel() -> void:
-	pending_level_ups -= 1
-	is_selecting_upgrade = true
-	generate_upgrade_choices()
-	level_up_panel.visible = true
-	update_pause()
-
-	set_upgrade_buttons_disabled(true)
-	await get_tree().create_timer(LEVEL_UP_INPUT_DELAY).timeout
-	set_upgrade_buttons_disabled(false)
-	# コントローラーでも選べるよう、最初のボタンにフォーカスを当てる
-	upgrade_buttons[0].grab_focus()
-
-
-func set_upgrade_buttons_disabled(disabled: bool) -> void:
-	for button in upgrade_buttons:
-		button.disabled = disabled
-
+# クリア報酬
 
 ## [constant SKILL_DIR] にあるスキルを全部読み込む
 func load_skills() -> Array[Skill]:
@@ -279,37 +261,58 @@ func load_skills() -> Array[Skill]:
 	return result
 
 
-## 強化候補をランダムに選び、ボタンの表示を更新する
-func generate_upgrade_choices() -> void:
+## 部屋をクリアしたとき、[param drop_position]（最後に倒れた敵の足元）の上に、
+## 違うスキルのアイテムを横に並べて出す。出口に近いときや部屋の外にはみ出すときは、並びごと内側へずらす
+func spawn_reward_items(drop_position: Vector2) -> void:
 	var pool := skill_pool.duplicate()
 	pool.shuffle()
-	current_upgrades = pool.slice(0, UPGRADE_CHOICE_COUNT)
-
-	for i in upgrade_buttons.size():
-		var skill := current_upgrades[i]
-		upgrade_buttons[i].text = "%s：%s" % [skill.display_name, skill.description]
-
-## [param slot_index] 番目のボタンが押されたときの処理
-func select_upgrade_slot(slot_index: int) -> void:
-	if not is_selecting_upgrade:
-		return
-	if slot_index < 0 or slot_index >= current_upgrades.size():
+	var skills: Array = pool.slice(0, REWARD_ITEM_COUNT)
+	if skills.is_empty():
 		return
 
-	player.add_skill(current_upgrades[slot_index])
-	finish_level_up()
+	var row_width := REWARD_ITEM_SPACING * (skills.size() - 1)
+	var limits := current_room.get_camera_limits()
+	var left_x := drop_position.x - row_width / 2.0
+	for exit_position in current_room.get_exit_positions():
+		var near_exit := exit_position.x > left_x - REWARD_EXIT_CLEARANCE \
+				and exit_position.x < left_x + row_width + REWARD_EXIT_CLEARANCE
+		if not near_exit:
+			continue
+		# 出口が部屋の左半分にあれば右へ、右半分にあれば左へずらす
+		if exit_position.x < limits.get_center().x:
+			left_x = exit_position.x + REWARD_EXIT_CLEARANCE
+		else:
+			left_x = exit_position.x - REWARD_EXIT_CLEARANCE - row_width
+	left_x = clampf(left_x, limits.position.x + REWARD_EDGE_MARGIN, limits.end.x - REWARD_EDGE_MARGIN - row_width)
+
+	for i in skills.size():
+		var item := SkillItem.new()
+		item.skill = skills[i]
+		item.picked.connect(_on_reward_item_picked)
+		current_room.add_child(item)
+		var x := left_x + REWARD_ITEM_SPACING * i
+		item.global_position = Vector2(x, find_floor_y(x, drop_position.y) - REWARD_ITEM_HEIGHT)
+		reward_items.append(item)
 
 
-func finish_level_up() -> void:
-	level_up_panel.visible = false
-	is_selecting_upgrade = false
+## [param x] の真下にある床（すり抜け床を除く）の高さを返す。足場の上で敵が倒れても、地上から取れるようにするため。
+## 床が見つからなければ [param from_y] を返す
+func find_floor_y(x: float, from_y: float) -> float:
+	# 敵の足元がちょうど床の表面なので、少し上から調べる
+	var start := Vector2(x, from_y - REWARD_ITEM_HEIGHT)
+	var query := PhysicsRayQueryParameters2D.create(
+		start, start + Vector2(0, REWARD_FLOOR_SEARCH_DEPTH), REWARD_FLOOR_MASK, [player.get_rid()]
+	)
+	var hit := world.get_world_2d().direct_space_state.intersect_ray(query)
+	return hit.position.y if not hit.is_empty() else from_y
 
-	# 一度に複数レベル上がっていたら、続けて選ばせる
-	if pending_level_ups > 0:
-		show_level_up_panel()
-		return
 
-	update_pause()
+## スキルアイテムが取られたとき。スキルをプレイヤーに渡し、残りのアイテムは消す
+func _on_reward_item_picked(item: SkillItem) -> void:
+	player.add_skill(item.skill)
+	for reward in reward_items:
+		reward.queue_free()
+	reward_items.clear()
 
 
 # HP
@@ -329,7 +332,6 @@ func show_run_result(result_text: String) -> void:
 	if is_run_over:
 		return
 	is_run_over = true
-	level_up_panel.visible = false
 	result_label.text = result_text
 	result_label.visible = true
 	retry_label.visible = true

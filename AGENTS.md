@@ -17,6 +17,8 @@ AI コーディングアシスタント（Codex、ChatGPT、Claude Code など�
   - `enemy.gd`（`Enemy`）：HP、プレイヤー追跡、撃破時の演出（`defeated` シグナル）
   - `CameraShake.gd`：カメラの揺れ（`shake(strength, duration)`）
   - `Scenes/bullet.gd`、`Scenes/HitEffect.gd`：弾とヒットエフェクト
+  - `input_device.gd`（オートロード `InputDevice`）：今使っている入力機器（キーボード / Xbox / PlayStation / Nintendo）を見張り、変わったら `changed` シグナルを出す
+  - `Scenes/ui/action_icon.gd`（`ActionIcon`）：操作のアイコン。`action` に入力アクション名を入れて置けば、入力機器に合わせたキーやボタンを描く。操作の案内を出すときはこれを使い、キー名を文字で直接書かない
 
 ## コーディング規約
 
