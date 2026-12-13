@@ -7,6 +7,7 @@
 size = Vector2(52, 156)
 
 [node name="Enemy" type="CharacterBody2D" unique_id=603523035]
+collision_mask = 3
 script = ExtResource("1_s7bn3")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1578279594]
