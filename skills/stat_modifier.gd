@@ -5,8 +5,8 @@ extends Resource
 ## 変える能力値の種類
 enum Stat {
 	MAX_HP,
-	MELEE_DAMAGE,
-	BULLET_DAMAGE,
+	SLASH_ATTACK, ## 斬撃（斬撃の攻撃力）
+	SHOOT_ATTACK, ## 射撃（射撃の攻撃力）
 	MOVE_SPEED,
 	ATTACK_COOLDOWN,
 	SHOOT_COOLDOWN,

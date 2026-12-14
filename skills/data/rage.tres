@@ -23,5 +23,5 @@ trigger = 1
 [resource]
 script = ExtResource("2_td4af")
 display_name = "逆上"
-description = "被弾すると 4 秒間、近接・射撃のダメージ +200"
+description = "被弾すると 4 秒間、斬撃と射撃 +200"
 triggered_effects = Array[ExtResource("3_x0ykr")]([SubResource("Resource_0fk31")])

@@ -12,8 +12,8 @@ enum Rank { NORMAL, MID_BOSS, BOSS }
 
 ## 段階ごとの最大 HP
 const MAX_HP := { Rank.NORMAL: 300, Rank.MID_BOSS: 900, Rank.BOSS: 1800 }
-## 段階ごとの攻撃ダメージ
-const ATTACK_DAMAGE := { Rank.NORMAL: 100, Rank.MID_BOSS: 150, Rank.BOSS: 200 }
+## 段階ごとの攻撃力。当たったときのダメージは、この前後でばらつく（Damage.roll）
+const ATTACK_POWER := { Rank.NORMAL: 100, Rank.MID_BOSS: 150, Rank.BOSS: 200 }
 ## 段階ごとに絵へかける色（通常の装甲兵と見分けるため）
 const RANK_COLOR := {
 	Rank.NORMAL: Color.WHITE,
@@ -173,7 +173,7 @@ func _physics_process(delta: float) -> void:
 		attack_active_time -= delta
 		if not attack_hit_done and is_player_in_attack_box():
 			attack_hit_done = true
-			player.take_damage(ATTACK_DAMAGE[rank])
+			player.take_damage(Damage.roll(ATTACK_POWER[rank]))
 		if attack_active_time <= 0.0:
 			attack_cooldown_time = ATTACK_COOLDOWN
 

@@ -16,5 +16,5 @@ value = 100.0
 [resource]
 script = ExtResource("2_lgr2c")
 display_name = "攻撃強化"
-description = "近接攻撃と射撃のダメージ +100"
+description = "斬撃と射撃 +100"
 modifiers = Array[ExtResource("1_usi0x")]([SubResource("Resource_vypmb"), SubResource("Resource_154u0")])
