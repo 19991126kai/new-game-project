@@ -27,16 +27,23 @@ const RANK_COLOR := {
 var rank: Rank = Rank.NORMAL
 var hp: int = MAX_HP[Rank.NORMAL]
 
-@onready var hp_bar = $HPBar
-@onready var enemy_sprite = $Sprite2D
+@onready var hp_bar: ProgressBar = $HPBar
+@onready var enemy_sprite: Sprite2D = $Sprite2D
 
 # 移動設定
 
-const SPEED = 100.0
-const GRAVITY = 980.0
-const DETECTION_RANGE = 250.0
+const SPEED: float = 100.0
+const GRAVITY: float = 980.0
+const DETECTION_RANGE: float = 250.0
 
 var player: CharacterBody2D
+
+# 登場演出
+
+## ワープで現れている途中なら true。この間は動かず、攻撃もせず、攻撃も当たらない
+var is_entering: bool = false
+## 登場が終わったら戻す、体の当たり判定の層
+var body_collision_layer: int = 0
 
 # 撃破演出
 
@@ -52,47 +59,47 @@ const ATTACK_BOX_SIZE := Vector2(60, 130)
 const ATTACK_BOX_OFFSET := Vector2(30, -65)
 ## 振り下ろしてから当たり判定を出し続ける時間（秒）。この間に 1 回だけ当たる
 const ATTACK_ACTIVE_DURATION: float = 0.1
-const ATTACK_COOLDOWN = 1.5
-const ATTACK_WINDUP = 0.5
+const ATTACK_COOLDOWN: float = 1.5
+const ATTACK_WINDUP: float = 0.5
 
-var attack_cooldown_time = 0.0
-var attack_windup_time = 0.0
-var is_preparing_attack = false
+var attack_cooldown_time: float = 0.0
+var attack_windup_time: float = 0.0
+var is_preparing_attack: bool = false
 var attack_active_time: float = 0.0
 var attack_hit_done: bool = false
 
 # 被弾・攻撃予告演出
 
-const HIT_FLASH_DURATION = 0.15
-# 被弾したときに白く光らせる色（1 より大きい値で明るくなる）
-const HIT_FLASH_COLOR = Color(2.2, 2.2, 2.2)
+const HIT_FLASH_DURATION: float = 0.15
+## 被弾したときに白く光らせる色（1 より大きい値で明るくなる）
+const HIT_FLASH_COLOR := Color(2.2, 2.2, 2.2)
 
-var hit_flash_time = 0.0
+var hit_flash_time: float = 0.0
 var original_color: Color
 
 # ヒットストップ
 
-const HITSTOP_DURATION = 0.06
+const HITSTOP_DURATION: float = 0.06
 const HIT_EFFECT_SCENE: PackedScene = preload("res://Scenes/HitEffect.tscn")
 
-var hitstop_active = false
+var hitstop_active: bool = false
 
 # アニメーション（enemy_soldier.png のコマ番号）
 
-const FRAME_IDLE = 0
-const FRAME_WALK_FIRST = 1
-const WALK_FRAME_COUNT = 4
-const FRAME_WINDUP = 5
-const WALK_FPS = 8.0
+const FRAME_IDLE: int = 0
+const FRAME_WALK_FIRST: int = 1
+const WALK_FRAME_COUNT: int = 4
+const FRAME_WINDUP: int = 5
+const WALK_FPS: float = 8.0
 
-var walk_time = 0.0
+var walk_time: float = 0.0
 
 # ノックバック
 
-var knockback_speed = 0.0
-var knockback_direction = 0.0
-var knockback_time = 0.0
-var knockback_duration = 0.0
+var knockback_speed: float = 0.0
+var knockback_direction: float = 0.0
+var knockback_time: float = 0.0
+var knockback_duration: float = 0.0
 
 # 初期化
 
@@ -113,6 +120,29 @@ func _ready() -> void:
 	enemy_sprite.modulate *= RANK_COLOR[rank]
 	original_color = enemy_sprite.modulate
 
+	warp_in()
+
+
+## ワープで現れる。演出が終わるまでは動かず、攻撃もせず、体の当たり判定の層を外して攻撃も当たらないようにする
+func warp_in() -> void:
+	is_entering = true
+	body_collision_layer = collision_layer
+	collision_layer = 0
+	hp_bar.visible = false
+	if is_instance_valid(player):
+		enemy_sprite.flip_h = player.global_position.x < global_position.x
+
+	var effect := WarpInEffect.new()
+	add_child(effect)
+	effect.play(enemy_sprite)
+	await effect.finished
+
+	if is_dying:
+		return
+	is_entering = false
+	collision_layer = body_collision_layer
+	hp_bar.visible = true
+
 # 毎フレームの処理
 
 func _physics_process(delta: float) -> void:
@@ -123,24 +153,23 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y += GRAVITY * delta
 
-	# クールダウン
-	attack_cooldown_time = max(
-		attack_cooldown_time - delta, 0.0
-	)
+	# 登場中はその場で待つ
+	if is_entering:
+		velocity.x = 0.0
+		move_and_slide()
+		return
 
-	hit_flash_time = max(
-		hit_flash_time - delta, 0.0
-	)
+	# クールダウン
+	attack_cooldown_time = maxf(attack_cooldown_time - delta, 0.0)
+	hit_flash_time = maxf(hit_flash_time - delta, 0.0)
 
 	# ノックバック中
 
 	if knockback_time > 0.0:
-		knockback_time = max(
-			knockback_time - delta, 0.0
-		)
+		knockback_time = maxf(knockback_time - delta, 0.0)
 
 		# 徐々に減速する
-		var strength = 0.0
+		var strength := 0.0
 
 		if knockback_duration > 0.0:
 			strength = knockback_time / knockback_duration
@@ -166,9 +195,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	# プレイヤーとの横の距離
-	var distance = abs(
-		player.global_position.x - global_position.x
-	)
+	var distance := absf(player.global_position.x - global_position.x)
 
 	# 振り下ろし中：判定を出し続け、プレイヤーに 1 回だけ当てる
 	if attack_active_time > 0.0:
@@ -199,10 +226,7 @@ func _physics_process(delta: float) -> void:
 	# プレイヤーを追跡
 
 	elif distance <= DETECTION_RANGE:
-		var direction = sign(
-			player.global_position.x - global_position.x
-		)
-
+		var direction := signf(player.global_position.x - global_position.x)
 		velocity.x = direction * SPEED
 
 	else:
@@ -217,13 +241,13 @@ func _physics_process(delta: float) -> void:
 
 # アニメーション
 
-func update_animation(delta):
+func update_animation(delta: float) -> void:
 	if is_preparing_attack:
 		enemy_sprite.frame = FRAME_WINDUP
 		walk_time = 0.0
-	elif abs(velocity.x) > 1.0 and is_on_floor():
+	elif absf(velocity.x) > 1.0 and is_on_floor():
 		walk_time += delta
-		var step = int(walk_time * WALK_FPS) % WALK_FRAME_COUNT
+		var step := int(walk_time * WALK_FPS) % WALK_FRAME_COUNT
 		enemy_sprite.frame = FRAME_WALK_FIRST + step
 	else:
 		enemy_sprite.frame = FRAME_IDLE
@@ -231,7 +255,7 @@ func update_animation(delta):
 
 # 色の管理
 
-func update_sprite_color():
+func update_sprite_color() -> void:
 	if hit_flash_time > 0:
 		enemy_sprite.modulate = HIT_FLASH_COLOR
 
@@ -257,18 +281,12 @@ func take_damage(damage: int, is_critical: bool = false) -> void:
 
 # ノックバック開始
 
-func apply_knockback(
-	source_position: Vector2,
-	strength: float,
-	duration: float
-):
+func apply_knockback(source_position: Vector2, strength: float, duration: float) -> void:
 	if is_dying:
 		return
 
 	# 攻撃元から遠ざかる方向
-	knockback_direction = sign(
-		global_position.x - source_position.x
-	)
+	knockback_direction = signf(global_position.x - source_position.x)
 
 	if knockback_direction == 0:
 		knockback_direction = 1.0
@@ -284,16 +302,14 @@ func apply_knockback(
 
 # ヒットストップ
 
-func apply_hitstop():
+func apply_hitstop() -> void:
 	if hitstop_active or is_dying:
 		return
 
 	hitstop_active = true
 	set_physics_process(false)
 
-	await get_tree().create_timer(
-		HITSTOP_DURATION
-	).timeout
+	await get_tree().create_timer(HITSTOP_DURATION).timeout
 
 	if not is_inside_tree():
 		return
@@ -343,7 +359,7 @@ func die() -> void:
 ## [param source_position] は攻撃した側の位置（ノックバックの向きに使う）、[param hit_position] はエフェクトを出す位置、
 ## [param critical_multiplier] は会心のときにダメージへ掛ける倍率（会心でなければ 1.0）
 func receive_hit(attack_power: int, source_position: Vector2, hit_position: Vector2, knockback_strength: float, knockback_duration: float, critical_multiplier: float = 1.0) -> void:
-	if is_dying:
+	if is_dying or is_entering:
 		return
 	apply_hitstop()
 	apply_knockback(source_position, knockback_strength, knockback_duration)
