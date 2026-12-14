@@ -5,9 +5,7 @@ signal defeated
 ## ダメージを受けたとき。[param amount] は受けたダメージ、[param position] は体の中心（ワールド座標）
 signal damaged(amount: int, position: Vector2)
 
-# =========================
 # HP
-# =========================
 
 ## 通常の装甲兵の最大 HP
 const BASE_MAX_HP: int = 300
@@ -26,9 +24,7 @@ var hp: int = BASE_MAX_HP
 @onready var hp_bar = $HPBar
 @onready var enemy_sprite = $Sprite2D
 
-# =========================
 # 移動設定
-# =========================
 
 const SPEED = 100.0
 const GRAVITY = 980.0
@@ -36,16 +32,13 @@ const DETECTION_RANGE = 250.0
 
 var player: CharacterBody2D
 
-# =========================
 # 撃破演出
-# =========================
 
-const DEATH_DURATION = 0.25
-var is_dying = false
+## 撃破してから敵のノードを消すまでの時間（秒）。ヒットストップの待ちが終わるまでは残しておく
+const DEATH_DURATION: float = 0.25
+var is_dying: bool = false
 
-# =========================
 # 攻撃設定
-# =========================
 
 ## 刃の当たり判定の大きさ（ピクセル）。この中にプレイヤーが入ると溜めを始め、振り下ろしで当たる
 const ATTACK_BOX_SIZE := Vector2(60, 130)
@@ -62,9 +55,7 @@ var is_preparing_attack = false
 var attack_active_time: float = 0.0
 var attack_hit_done: bool = false
 
-# =========================
 # 被弾・攻撃予告演出
-# =========================
 
 const HIT_FLASH_DURATION = 0.15
 # 被弾したときに白く光らせる色（1 より大きい値で明るくなる）
@@ -73,18 +64,14 @@ const HIT_FLASH_COLOR = Color(2.2, 2.2, 2.2)
 var hit_flash_time = 0.0
 var original_color: Color
 
-# =========================
 # ヒットストップ
-# =========================
 
 const HITSTOP_DURATION = 0.06
 const HIT_EFFECT_SCENE: PackedScene = preload("res://Scenes/HitEffect.tscn")
 
 var hitstop_active = false
 
-# =========================
 # アニメーション（enemy_soldier.png のコマ番号）
-# =========================
 
 const FRAME_IDLE = 0
 const FRAME_WALK_FIRST = 1
@@ -94,18 +81,14 @@ const WALK_FPS = 8.0
 
 var walk_time = 0.0
 
-# =========================
 # ノックバック
-# =========================
 
 var knockback_speed = 0.0
 var knockback_direction = 0.0
 var knockback_time = 0.0
 var knockback_duration = 0.0
 
-# =========================
 # 初期化
-# =========================
 
 ## シーンツリーに追加する前に呼び、装甲兵を仮ボスにする。
 func configure_as_boss() -> void:
@@ -125,9 +108,7 @@ func _ready() -> void:
 		enemy_sprite.modulate *= BOSS_COLOR
 	original_color = enemy_sprite.modulate
 
-# =========================
 # 毎フレームの処理
-# =========================
 
 func _physics_process(delta: float) -> void:
 	if is_dying:
@@ -146,9 +127,7 @@ func _physics_process(delta: float) -> void:
 		hit_flash_time - delta, 0.0
 	)
 
-	# =========================
 	# ノックバック中
-	# =========================
 
 	if knockback_time > 0.0:
 		knockback_time = max(
@@ -172,9 +151,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
-	# =========================
 	# プレイヤーがいない場合
-	# =========================
 
 	if not is_instance_valid(player):
 		velocity.x = 0
@@ -214,9 +191,7 @@ func _physics_process(delta: float) -> void:
 			is_preparing_attack = true
 			attack_windup_time = ATTACK_WINDUP
 
-	# =========================
 	# プレイヤーを追跡
-	# =========================
 
 	elif distance <= DETECTION_RANGE:
 		var direction = sign(
@@ -235,9 +210,7 @@ func _physics_process(delta: float) -> void:
 	update_sprite_color()
 	move_and_slide()
 
-# =========================
 # アニメーション
-# =========================
 
 func update_animation(delta):
 	if is_preparing_attack:
@@ -251,9 +224,7 @@ func update_animation(delta):
 		enemy_sprite.frame = FRAME_IDLE
 		walk_time = 0.0
 
-# =========================
 # 色の管理
-# =========================
 
 func update_sprite_color():
 	if hit_flash_time > 0:
@@ -262,9 +233,7 @@ func update_sprite_color():
 	else:
 		enemy_sprite.modulate = original_color
 
-# =========================
 # ダメージ処理
-# =========================
 
 ## [param damage] だけ HP を減らし、HP がなくなったら撃破処理を始める。
 func take_damage(damage: int) -> void:
@@ -281,9 +250,7 @@ func take_damage(damage: int) -> void:
 		hit_flash_time = HIT_FLASH_DURATION
 		update_sprite_color()
 
-# =========================
 # ノックバック開始
-# =========================
 
 func apply_knockback(
 	source_position: Vector2,
@@ -310,9 +277,7 @@ func apply_knockback(
 	attack_windup_time = 0.0
 	attack_active_time = 0.0
 
-# =========================
 # ヒットストップ
-# =========================
 
 func apply_hitstop():
 	if hitstop_active or is_dying:
@@ -333,9 +298,7 @@ func apply_hitstop():
 
 	hitstop_active = false
 
-# =========================
 # 撃破演出
-# =========================
 
 func die() -> void:
 	if is_dying:
@@ -353,29 +316,18 @@ func die() -> void:
 	collision_mask = 0
 
 	hp_bar.visible = false
-	enemy_sprite.modulate = Color.WHITE
 
-	var tween = create_tween()
+	# 今のコマを割って飛び散らせ、敵の絵は隠す
+	var shatter := ShatterEffect.new()
+	enemy_sprite.modulate = original_color
+	shatter.setup(enemy_sprite)
 	if is_boss:
-		# クリア表示で World が一時停止しても、仮ボスの撃破演出は再生する。
-		tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tween.set_parallel(true)
+		# クリア表示で World が一時停止しても、仮ボスの撃破演出は再生する
+		shatter.process_mode = Node.PROCESS_MODE_ALWAYS
+	get_parent().add_child(shatter)
+	enemy_sprite.visible = false
 
-	tween.tween_property(
-		enemy_sprite,
-		"scale",
-		Vector2.ZERO,
-		DEATH_DURATION
-	)
-
-	tween.tween_property(
-		enemy_sprite,
-		"modulate:a",
-		0.0,
-		DEATH_DURATION
-	)
-
-	await tween.finished
+	await get_tree().create_timer(DEATH_DURATION).timeout
 	queue_free()
 
 
