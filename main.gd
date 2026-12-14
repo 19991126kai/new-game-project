@@ -59,12 +59,17 @@ const EXP_LABEL_OFFSET := Vector2(0, 30)
 
 ## 浮かぶ文字を出す画面の層。HUD と同じ高さ
 const POPUP_LAYER: int = 1
-## 敵が受けたダメージの数字の色と大きさ
+## 敵が受けたダメージの数字の色
 const ENEMY_DAMAGE_COLOR := Color(1.0, 1.0, 1.0)
-const ENEMY_DAMAGE_FONT_SIZE: int = 24
-## 会心のときの、敵のダメージの数字の色と大きさ
+## 敵のダメージの数字の大きさ。ダメージが SMALL_DAMAGE 以下なら SMALL_FONT_SIZE、LARGE_DAMAGE 以上なら LARGE_FONT_SIZE。
+## その間は桁に合わせてなめらかに大きくなる（100 → 1000 なら、約 316 でちょうど真ん中の大きさ）
+const ENEMY_DAMAGE_SMALL_DAMAGE: float = 100.0
+const ENEMY_DAMAGE_SMALL_FONT_SIZE: int = 24
+const ENEMY_DAMAGE_LARGE_DAMAGE: float = 1000.0
+const ENEMY_DAMAGE_LARGE_FONT_SIZE: int = 48
+## 会心のときの、敵のダメージの数字の色と、大きさに掛ける倍率（同じダメージの通常の数字に対して）
 const ENEMY_CRITICAL_COLOR := Color(1.0, 0.6, 0.1)
-const ENEMY_CRITICAL_FONT_SIZE: int = 34
+const ENEMY_CRITICAL_FONT_SCALE: float = 1.2
 ## 敵のダメージの数字を、敵の体の中心からどれだけ上に出すか（ワールドのピクセル）
 const ENEMY_DAMAGE_OFFSET := Vector2(0, -80)
 ## 敵のダメージの数字を左右にばらつかせる幅（ワールドのピクセル）。続けて当てたときに重ならないように
@@ -422,10 +427,17 @@ func clear_popups() -> void:
 func _on_enemy_damaged(amount: int, enemy_position: Vector2, is_critical: bool) -> void:
 	var spread := randf_range(-ENEMY_DAMAGE_SPREAD, ENEMY_DAMAGE_SPREAD)
 	var at := enemy_position + ENEMY_DAMAGE_OFFSET + Vector2(spread, 0)
+	var font_size := get_enemy_damage_font_size(amount)
 	if is_critical:
-		show_popup(str(amount), ENEMY_CRITICAL_COLOR, ENEMY_CRITICAL_FONT_SIZE, at)
+		show_popup(str(amount), ENEMY_CRITICAL_COLOR, roundi(font_size * ENEMY_CRITICAL_FONT_SCALE), at)
 	else:
-		show_popup(str(amount), ENEMY_DAMAGE_COLOR, ENEMY_DAMAGE_FONT_SIZE, at)
+		show_popup(str(amount), ENEMY_DAMAGE_COLOR, font_size, at)
+
+
+## 敵のダメージの数字の大きさ。ダメージの桁（対数）で、SMALL と LARGE の間をなめらかに変える
+func get_enemy_damage_font_size(amount: int) -> int:
+	var ratio := inverse_lerp(log(ENEMY_DAMAGE_SMALL_DAMAGE), log(ENEMY_DAMAGE_LARGE_DAMAGE), log(maxf(amount, 1.0)))
+	return roundi(lerpf(ENEMY_DAMAGE_SMALL_FONT_SIZE, ENEMY_DAMAGE_LARGE_FONT_SIZE, clampf(ratio, 0.0, 1.0)))
 
 
 func _on_player_damaged(amount: int) -> void:
