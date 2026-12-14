@@ -21,6 +21,9 @@ position = Vector2(120, -40)
 
 [node name="Wave1" type="Node2D" parent="EnemySpawns" unique_id=119391333]
 
+[node name="Trigger" type="Marker2D" parent="EnemySpawns/Wave1"]
+position = Vector2(-200, -40)
+
 [node name="Spawn1" type="Marker2D" parent="EnemySpawns/Wave1" unique_id=767825065]
 position = Vector2(500, -40)
 
@@ -31,6 +34,9 @@ position = Vector2(700, -40)
 position = Vector2(894, -126)
 
 [node name="Wave2" type="Node2D" parent="EnemySpawns" unique_id=1250831401]
+
+[node name="Trigger" type="Marker2D" parent="EnemySpawns/Wave2"]
+position = Vector2(401, -40)
 
 [node name="Spawn1" type="Marker2D" parent="EnemySpawns/Wave2" unique_id=1550604312]
 position = Vector2(1101, -233)
@@ -43,6 +49,9 @@ position = Vector2(1824, -40)
 
 [node name="Wave3" type="Node2D" parent="EnemySpawns" unique_id=707226364]
 
+[node name="Trigger" type="Marker2D" parent="EnemySpawns/Wave3"]
+position = Vector2(1700, -40)
+
 [node name="Spawn1" type="Marker2D" parent="EnemySpawns/Wave3" unique_id=2025501702]
 position = Vector2(2400, -40)
 
@@ -53,6 +62,9 @@ position = Vector2(2832, -222)
 position = Vector2(2976, -40)
 
 [node name="Wave4" type="Node2D" parent="EnemySpawns" unique_id=1141976123]
+
+[node name="Trigger" type="Marker2D" parent="EnemySpawns/Wave4"]
+position = Vector2(2852, -40)
 
 [node name="Spawn1" type="Marker2D" parent="EnemySpawns/Wave4" unique_id=1100706310]
 position = Vector2(3552, -40)
@@ -65,6 +77,9 @@ position = Vector2(4128, -40)
 
 [node name="Wave5" type="Node2D" parent="EnemySpawns" unique_id=556975508]
 
+[node name="Trigger" type="Marker2D" parent="EnemySpawns/Wave5"]
+position = Vector2(4004, -40)
+
 [node name="Spawn1" type="Marker2D" parent="EnemySpawns/Wave5" unique_id=554468225]
 position = Vector2(4704, -40)
 
@@ -75,6 +90,9 @@ position = Vector2(5136, -222)
 position = Vector2(5280, -40)
 
 [node name="Wave6" type="Node2D" parent="EnemySpawns" unique_id=1714292812]
+
+[node name="Trigger" type="Marker2D" parent="EnemySpawns/Wave6"]
+position = Vector2(5156, -40)
 
 [node name="Spawn1" type="Marker2D" parent="EnemySpawns/Wave6" unique_id=1068909847]
 position = Vector2(5856, -40)
@@ -87,6 +105,9 @@ position = Vector2(6432, -40)
 
 [node name="Wave7" type="Node2D" parent="EnemySpawns" unique_id=1709385503]
 
+[node name="Trigger" type="Marker2D" parent="EnemySpawns/Wave7"]
+position = Vector2(6308, -40)
+
 [node name="Spawn1" type="Marker2D" parent="EnemySpawns/Wave7" unique_id=1090457589]
 position = Vector2(7008, -40)
 
@@ -94,6 +115,9 @@ position = Vector2(7008, -40)
 position = Vector2(7440, -222)
 
 [node name="Wave8" type="Node2D" parent="EnemySpawns" unique_id=70364420]
+
+[node name="Trigger" type="Marker2D" parent="EnemySpawns/Wave8"]
+position = Vector2(6884, -40)
 
 [node name="Spawn1" type="Marker2D" parent="EnemySpawns/Wave8" unique_id=1507375853]
 position = Vector2(7584, -40)
