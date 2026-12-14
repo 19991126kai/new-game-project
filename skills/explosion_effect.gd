@@ -6,7 +6,7 @@ extends TriggeredEffect
 const KNOCKBACK_SPEED: float = 400.0
 const KNOCKBACK_DURATION: float = 0.15
 
-## 範囲内の敵に与えるダメージ
+## 範囲内の敵に与えるダメージ（当たるたびにこの前後でばらつく）
 @export var damage: int = 200
 ## 爆発の半径（ピクセル）
 @export var radius: float = 120.0
@@ -27,4 +27,4 @@ func activate(player: Player, position: Vector2) -> void:
 	for result in player.get_world_2d().direct_space_state.intersect_shape(query):
 		var body: Object = result.collider
 		if body is Enemy:
-			body.receive_hit(damage, position, body.get_body_center(), KNOCKBACK_SPEED, KNOCKBACK_DURATION)
+			body.receive_hit(Damage.roll(damage), position, body.get_body_center(), KNOCKBACK_SPEED, KNOCKBACK_DURATION)

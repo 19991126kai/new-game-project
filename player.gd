@@ -70,7 +70,7 @@ var shoot_cooldown_time = 0.0
 ## false の攻撃を出している間は、左右の移動・ジャンプ・ダッシュ・振り向きができない。空中で出したときは横の勢いのまま落ちる。
 ## スキルの movable_attacks に入っている攻撃は、ここが false でも動ける
 const BASE_MOVABLE_ATTACKS := {
-	AttackType.Type.MELEE: false,
+	AttackType.Type.SLASH: false,
 	AttackType.Type.SHOOT: false,
 }
 ## 射撃したあと止まる時間（秒）。近接攻撃はアニメーションが終わるまで止まる
@@ -106,9 +106,9 @@ var original_color: Color
 
 # スキル
 
-## スキルなしのときの近接攻撃・射撃のダメージ
-const BASE_MELEE_DAMAGE: int = 100
-const BASE_BULLET_DAMAGE: int = 100
+## スキルなしのときの斬撃と射撃の攻撃力。当たったときのダメージは、この前後でばらつく（Damage.roll）
+const BASE_SLASH_ATTACK: int = 100
+const BASE_SHOOT_ATTACK: int = 100
 
 ## 取ったスキル。同じスキルを重ねて取ると、同じものが複数入る
 var skills: Array[Skill] = []
@@ -119,8 +119,8 @@ var buffs: Array[Dictionary] = []
 var max_hp: int = BASE_MAX_HP
 var hp: int = BASE_MAX_HP
 var move_speed: float = SPEED
-var melee_damage: int = BASE_MELEE_DAMAGE
-var bullet_damage: int = BASE_BULLET_DAMAGE
+var slash_attack: int = BASE_SLASH_ATTACK
+var shoot_attack: int = BASE_SHOOT_ATTACK
 var shoot_cooldown: float = SHOOT_COOLDOWN
 var attack_cooldown: float = ATTACK_COOLDOWN
 var dash_cooldown: float = DASH_COOLDOWN
@@ -226,7 +226,7 @@ func _physics_process(delta):
 
 ## 出している間は動けない攻撃の最中か
 func is_movement_locked() -> bool:
-	if is_attacking and not can_move_while(AttackType.Type.MELEE):
+	if is_attacking and not can_move_while(AttackType.Type.SLASH):
 		return true
 	if shoot_lock_time > 0.0 and not can_move_while(AttackType.Type.SHOOT):
 		return true
@@ -320,7 +320,7 @@ func perform_attack():
 	for result in results:
 		var body: Object = result.collider
 		if body is Enemy:
-			body.receive_hit(melee_damage, global_position, body.global_position, MELEE_KNOCKBACK_SPEED, MELEE_KNOCKBACK_DURATION)
+			body.receive_hit(Damage.roll(slash_attack), global_position, body.global_position, MELEE_KNOCKBACK_SPEED, MELEE_KNOCKBACK_DURATION)
 			$Camera2D.shake(MELEE_SHAKE_STRENGTH, MELEE_SHAKE_DURATION)
 
 func shoot_bullet():
@@ -331,7 +331,7 @@ func shoot_bullet():
 	bullet.hit_landed.connect(_on_bullet_hit_landed)
 
 	# プレイヤーの銃撃攻撃力を弾丸に引き継ぐ
-	bullet.damage = bullet_damage
+	bullet.attack_power = shoot_attack
 
 	get_parent().add_child(bullet)
 
@@ -435,8 +435,8 @@ func update_buffs(delta: float) -> void:
 
 func recalculate_stats() -> void:
 	max_hp = roundi(calc_stat(StatModifier.Stat.MAX_HP, BASE_MAX_HP))
-	melee_damage = roundi(calc_stat(StatModifier.Stat.MELEE_DAMAGE, BASE_MELEE_DAMAGE))
-	bullet_damage = roundi(calc_stat(StatModifier.Stat.BULLET_DAMAGE, BASE_BULLET_DAMAGE))
+	slash_attack = roundi(calc_stat(StatModifier.Stat.SLASH_ATTACK, BASE_SLASH_ATTACK))
+	shoot_attack = roundi(calc_stat(StatModifier.Stat.SHOOT_ATTACK, BASE_SHOOT_ATTACK))
 	move_speed = calc_stat(StatModifier.Stat.MOVE_SPEED, SPEED)
 	attack_cooldown = maxf(calc_stat(StatModifier.Stat.ATTACK_COOLDOWN, ATTACK_COOLDOWN), MIN_ATTACK_COOLDOWN)
 	shoot_cooldown = maxf(calc_stat(StatModifier.Stat.SHOOT_COOLDOWN, SHOOT_COOLDOWN), MIN_SHOOT_COOLDOWN)
