@@ -53,7 +53,7 @@ func _physics_process(delta: float) -> void:
 	if not result.is_empty():
 		var body: Object = result.collider
 		if body is Enemy:
-			body.receive_hit(Damage.roll(attack_power), global_position, result.position, KNOCKBACK_SPEED, KNOCKBACK_DURATION)
+			body.receive_hit(attack_power, global_position, result.position, KNOCKBACK_SPEED, KNOCKBACK_DURATION)
 			hit_landed.emit()
 		queue_free()
 		return
