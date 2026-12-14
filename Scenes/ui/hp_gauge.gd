@@ -6,7 +6,7 @@ extends Control
 ## 使う側は高さを決めて置き、HP が変わるたびに [method set_hp] を呼ぶ
 
 ## バーの長さ（ピクセル）
-const WIDTH: float = 320.0
+const WIDTH: float = 533.0
 ## 今の HP のバーの色
 const FILL_COLOR := Color(0.1, 0.8, 0.3)
 ## 減った分を残しておくバーの色
@@ -15,21 +15,21 @@ const DAMAGE_COLOR := Color(1.0, 0.85, 0.2)
 const BACKGROUND_COLOR := Color(0.05, 0.05, 0.08, 0.85)
 ## 枠の色と太さ（ピクセル）
 const FRAME_COLOR := Color(0.85, 0.88, 0.95)
-const FRAME_WIDTH: int = 2
+const FRAME_WIDTH: int = 3
 ## 目盛り 1 つあたりの HP。100 なら HP 100 ごとに区切る
 const HP_PER_TICK: int = 100
 ## 目盛りの色と太さ（ピクセル）
 const TICK_COLOR := Color(0.05, 0.05, 0.08, 0.7)
-const TICK_WIDTH: float = 2.0
+const TICK_WIDTH: float = 3.0
 ## 目盛りの間がこれより狭くなったら目盛りを描かない（ピクセル）。細かすぎてつぶれるため
-const MIN_TICK_SPACING: float = 4.0
+const MIN_TICK_SPACING: float = 7.0
 ## 減った分を黄色で残しておく時間（秒）
 const DAMAGE_HOLD_TIME: float = 2.0
 ## 黄色の分を縮めるのにかける時間（秒）。最初に一気に縮み、最後はじわっとゆっくり追いつく
 const DAMAGE_DRAIN_DURATION: float = 1.0
 ## HP の数字の文字の大きさと、バーの右端からのすき間（ピクセル）
-const LABEL_FONT_SIZE: int = 18
-const LABEL_GAP: float = 10.0
+const LABEL_FONT_SIZE: int = 30
+const LABEL_GAP: float = 17.0
 
 var damage_bar: ProgressBar
 var fill_bar: ProgressBar

@@ -23,19 +23,19 @@ const BOB_SPEED: float = 1.2
 ## 出てくるときに大きくなるまでの時間（秒）
 const APPEAR_DURATION: float = 0.25
 ## 説明の幅（画面のピクセル）と、説明の下端をアイテムからどれだけ上に出すか（ワールドのピクセル。近づいたプレイヤーの頭より上）
-const INFO_WIDTH: float = 400.0
+const INFO_WIDTH: float = 667.0
 const INFO_MARGIN: float = 120.0
 ## 説明を描く画面の層。HUD（1）より手前、暗転（10）より奥
 const INFO_LAYER: int = 2
 ## 説明の文字の大きさと、読みやすくするための黒いふちの太さ
-const INFO_FONT_SIZE: int = 16
-const INFO_OUTLINE_SIZE: int = 6
+const INFO_FONT_SIZE: int = 27
+const INFO_OUTLINE_SIZE: int = 10
 ## 取る操作のアイコンの横に出す文字
 const PICKUP_HINT: String = "で取得"
 ## 取る操作のアクション名
 const PICKUP_ACTION: StringName = &"interact"
 ## 操作アイコンと文字のすき間（ピクセル）
-const HINT_SPACING: int = 6
+const HINT_SPACING: int = 10
 
 ## このアイテムで取れるスキル
 var skill: Skill

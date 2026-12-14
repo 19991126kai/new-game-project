@@ -6,7 +6,7 @@ extends Label
 ## 使う側は [method setup] で中身と位置を決めてから、画面の層に add_child する
 
 ## 浮かび上がる高さ（画面のピクセル）。[method setup] で変えられ、マイナスにすると下がる
-const DEFAULT_RISE_HEIGHT: float = 45.0
+const DEFAULT_RISE_HEIGHT: float = 75.0
 ## 出てから消えるまでの時間（秒）。[method setup] で変えられる
 const DEFAULT_LIFETIME: float = 0.8
 ## 浮かび上がるのにかける時間（秒）。そのあとはその場にとどまる
@@ -17,10 +17,10 @@ const FADE_DURATION: float = 0.35
 const POP_SCALE: float = 1.5
 const POP_DURATION: float = 0.12
 ## 文字のふちの太さと色。明るい背景の上でも読めるように
-const OUTLINE_SIZE: int = 6
+const OUTLINE_SIZE: int = 10
 const OUTLINE_COLOR := Color(0.0, 0.0, 0.0, 0.9)
 ## 画面の端からこれ以上は外に出さない（ピクセル）。長い説明が画面の外で切れないように
-const SCREEN_MARGIN: float = 8.0
+const SCREEN_MARGIN: float = 13.0
 
 var world_position: Vector2
 var follow_target: Node2D

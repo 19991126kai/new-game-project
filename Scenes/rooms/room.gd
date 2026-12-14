@@ -24,7 +24,8 @@ const HARD_ROUTE_ENEMY_MULTIPLIER: float = 1.5
 ## 1 つの出現位置から 2 体以上出すときに、横にずらす間隔（ピクセル）
 const EXTRA_ENEMY_SPACING: float = 70.0
 
-## プレイヤーが出現位置のどれかに横にこの距離まで近づくと、ウェーブが始まる（画面の端くらい）
+## プレイヤーが出現位置のどれかに横にこの距離まで近づくと、ウェーブが始まる。
+## 画面の端（プレイヤーから 960）より内側なので、敵は画面の中に現れる
 @export var wave_trigger_distance: float = 700.0
 
 var player: Node2D
