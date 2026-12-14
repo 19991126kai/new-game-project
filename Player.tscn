@@ -361,6 +361,10 @@ polygon = PackedVector2Array(-25, -20, 25, -20, 25, 20, -25, 20)
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1622809461]
 position = Vector2(0, -230)
+zoom = Vector2(1.2, 1.2)
+drag_vertical_enabled = true
+drag_top_margin = 0.45
+drag_bottom_margin = 0.0
 script = ExtResource("3_dtqjt")
 
 [node name="MuzzleFlash" type="Polygon2D" parent="." unique_id=372067251]
