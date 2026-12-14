@@ -11,14 +11,14 @@ extends Control
 		update_size()
 
 ## アイコンの高さ（ピクセル）。丸いボタンはこの大きさの円になる
-const ICON_SIZE: float = 26.0
+const ICON_SIZE: float = 43.0
 ## 文字の大きさ
-const FONT_SIZE: int = 15
+const FONT_SIZE: int = 25
 ## キーや肩ボタンの角の丸み（ピクセル）と、文字の左右の余白（ピクセル）
-const CORNER_RADIUS: int = 5
-const TEXT_PADDING: float = 7.0
+const CORNER_RADIUS: int = 8
+const TEXT_PADDING: float = 12.0
 ## PlayStation の記号（×○□△）の線の太さ（ピクセル）と、ボタンに対する記号の大きさの割合
-const SYMBOL_WIDTH: float = 2.5
+const SYMBOL_WIDTH: float = 4.0
 const SYMBOL_SCALE: float = 0.28
 ## □ は形が大きく見えるので、ほかの記号よりこの割合だけ小さく描く
 const SQUARE_SCALE: float = 0.75
@@ -32,7 +32,7 @@ const TEXT_COLOR := Color(0.95, 0.95, 1.0)
 ## ボタンのふちの色。暗い背景でも黒いボタンの形が見えるように明るくする
 const BORDER_COLOR := Color(0.75, 0.78, 0.85, 0.8)
 ## ふちの太さ（ピクセル）
-const BORDER_WIDTH: float = 1.5
+const BORDER_WIDTH: float = 2.5
 ## スティックの頭（倒している向きに寄せて描く丸）の色、大きさ（土台に対する割合）、寄せる量（土台の半径に対する割合）
 const STICK_HEAD_COLOR := Color(0.3, 0.32, 0.38)
 const STICK_HEAD_SCALE: float = 0.6

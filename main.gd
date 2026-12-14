@@ -51,9 +51,9 @@ const REWARD_EXIT_CLEARANCE: float = 140.0
 # HUD
 
 ## 経験値表示の文字の大きさ
-const EXP_LABEL_FONT_SIZE: int = 18
+const EXP_LABEL_FONT_SIZE: int = 30
 ## 経験値表示を、撃破数の表示からどれだけ下にずらすか
-const EXP_LABEL_OFFSET := Vector2(0, 30)
+const EXP_LABEL_OFFSET := Vector2(0, 50)
 
 # 浮かぶ文字（ダメージの数字、レベルアップなど）
 
@@ -64,9 +64,9 @@ const ENEMY_DAMAGE_COLOR := Color(1.0, 1.0, 1.0)
 ## 敵のダメージの数字の大きさ。ダメージが SMALL_DAMAGE 以下なら SMALL_FONT_SIZE、LARGE_DAMAGE 以上なら LARGE_FONT_SIZE。
 ## その間は桁に合わせてなめらかに大きくなる（100 → 1000 なら、約 316 でちょうど真ん中の大きさ）
 const ENEMY_DAMAGE_SMALL_DAMAGE: float = 100.0
-const ENEMY_DAMAGE_SMALL_FONT_SIZE: int = 24
+const ENEMY_DAMAGE_SMALL_FONT_SIZE: int = 40
 const ENEMY_DAMAGE_LARGE_DAMAGE: float = 1000.0
-const ENEMY_DAMAGE_LARGE_FONT_SIZE: int = 48
+const ENEMY_DAMAGE_LARGE_FONT_SIZE: int = 80
 ## 会心のときの、敵のダメージの数字の色と、大きさに掛ける倍率（同じダメージの通常の数字に対して）
 const ENEMY_CRITICAL_COLOR := Color(1.0, 0.6, 0.1)
 const ENEMY_CRITICAL_FONT_SCALE: float = 1.2
@@ -76,24 +76,24 @@ const ENEMY_DAMAGE_OFFSET := Vector2(0, -80)
 const ENEMY_DAMAGE_SPREAD: float = 40.0
 ## プレイヤーが受けたダメージの数字の色と大きさ
 const PLAYER_DAMAGE_COLOR := Color(1.0, 0.3, 0.3)
-const PLAYER_DAMAGE_FONT_SIZE: int = 26
+const PLAYER_DAMAGE_FONT_SIZE: int = 43
 ## プレイヤーが受けたダメージの数字が動く高さ（画面のピクセル）。マイナスなので、敵の数字とは逆に下がる
-const PLAYER_DAMAGE_RISE: float = -40.0
+const PLAYER_DAMAGE_RISE: float = -67.0
 ## プレイヤーが受けたダメージの数字を出し始める位置（足元から。ワールドのピクセル）。
-## 下がり終わりが頭の上に来るよう、頭より高いところから出す（カメラ 0.8 倍なので、画面の 40 ピクセルはワールドの 50 ピクセル）
-const PLAYER_DAMAGE_OFFSET := Vector2(0, -235)
+## 下がり終わりが頭の上に来るよう、下がる分（カメラ 1 倍なので、画面の 67 ピクセルはワールドでも 67）だけ頭より高いところから出す
+const PLAYER_DAMAGE_OFFSET := Vector2(0, -252)
 ## プレイヤーの頭の上の位置（足元から。ワールドのピクセル）。絵は当たり判定より背が高いので、絵の頭に合わせる
 const PLAYER_HEAD_OFFSET := Vector2(0, -185)
 ## レベルアップの文字の色と大きさ
 const LEVEL_UP_COLOR := Color(1.0, 0.85, 0.2)
-const LEVEL_UP_FONT_SIZE: int = 30
+const LEVEL_UP_FONT_SIZE: int = 50
 ## スキルを取ったときの文字の色
 const SKILL_GOT_COLOR := Color(0.45, 0.9, 1.0)
 ## 見出し（LEVEL UP! やスキル名）と説明を出している時間（秒）。説明を読めるように長めにする
 const HEADLINE_DURATION: float = 2.0
 ## 見出しの下に出す説明の文字の大きさと、見出しからの間（画面のピクセル）
-const POPUP_DETAIL_FONT_SIZE: int = 18
-const POPUP_DETAIL_GAP: float = 4.0
+const POPUP_DETAIL_FONT_SIZE: int = 30
+const POPUP_DETAIL_GAP: float = 7.0
 
 var current_room: Room
 var current_room_scene: PackedScene

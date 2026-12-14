@@ -23,10 +23,10 @@ const HINT_MARGIN: float = 200.0
 ## 案内を描く画面の層。HUD（1）より手前、暗転（10）より奥
 const HINT_LAYER: int = 2
 ## 案内の文字の大きさと、読みやすくするための黒いふちの太さ
-const HINT_FONT_SIZE: int = 16
-const HINT_OUTLINE_SIZE: int = 6
+const HINT_FONT_SIZE: int = 27
+const HINT_OUTLINE_SIZE: int = 10
 ## 操作アイコンと文字のすき間（ピクセル）
-const HINT_SPACING: int = 6
+const HINT_SPACING: int = 10
 
 ## 強いルート（敵が多い）への出口なら true
 @export var is_hard_route: bool = false
