@@ -8,6 +8,8 @@ extends Area2D
 ## プレイヤーが取ったとき。[param item] は取られたアイテム
 signal picked(item: SkillItem)
 
+## スキルアイテムが入るグループ。出口は、プレイヤーがこれに重なっている間は反応しない
+const GROUP: StringName = &"skill_items"
 ## プレイヤーが近づいたとみなす距離（ピクセル）
 const PICKUP_RADIUS: float = 50.0
 ## ひし形の大きさ（中心から角までのピクセル）
@@ -45,6 +47,7 @@ var info_layer: CanvasLayer
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	collision_layer = 0
 	collision_mask = 1
 	var circle := CircleShape2D.new()
@@ -129,6 +132,7 @@ func make_label(text: String) -> Label:
 	label.add_theme_constant_override("outline_size", INFO_OUTLINE_SIZE)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	return label
+
 
 func _on_body_entered(body: Node2D) -> void:
 	if body is Player:
