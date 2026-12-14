@@ -6,11 +6,13 @@ extends Node2D
 
 # 部屋
 
-## 部屋の候補。部屋を移るたびに、この中からランダムに選ぶ
+## 戦闘部屋の候補。部屋を移るたびに、この中からランダムに選ぶ
 const ROOM_SCENES := [
 	preload("res://Scenes/rooms/room_01.tscn"),
 	preload("res://Scenes/rooms/room_02.tscn"),
 ]
+## ボス戦の部屋。戦闘部屋を [constant COMBAT_ROOMS_BEFORE_BOSS] 個クリアしたら、必ずここに入る
+const BOSS_ROOM_SCENE: PackedScene = preload("res://Scenes/rooms/room_boss.tscn")
 
 ## 仮ボス戦に進むまでにクリアする戦闘部屋の数
 const COMBAT_ROOMS_BEFORE_BOSS: int = 3
@@ -95,6 +97,11 @@ const HEADLINE_DURATION: float = 2.0
 const POPUP_DETAIL_FONT_SIZE: int = 30
 const POPUP_DETAIL_GAP: float = 7.0
 
+# デバッグ
+
+## オンにすると、最初からボス部屋で始める。エディタから実行したときなど、デバッグ版でだけ効く（配る版では効かない）
+@export var debug_start_in_boss_room: bool = false
+
 var current_room: Room
 var current_room_scene: PackedScene
 var is_changing_room: bool = false
@@ -142,6 +149,9 @@ func _ready() -> void:
 	create_popup_layer()
 	create_fade_rect()
 	update_exp_label()
+
+	if debug_start_in_boss_room and OS.is_debug_build():
+		completed_combat_rooms = COMBAT_ROOMS_BEFORE_BOSS
 
 	# 最初の部屋は真っ暗な状態から明るくして始める
 	fade_rect.color.a = 1.0
@@ -215,8 +225,10 @@ func apply_camera_limits(limits: Rect2) -> void:
 	camera.reset_smoothing()
 
 
-## 今と違う部屋をランダムに選ぶ（候補が 1 つならそれを選ぶ）
+## 次の部屋を選ぶ。ボス戦ならボス部屋、それ以外は今と違う戦闘部屋をランダムに選ぶ（候補が 1 つならそれを選ぶ）
 func pick_next_room_scene() -> PackedScene:
+	if completed_combat_rooms == COMBAT_ROOMS_BEFORE_BOSS:
+		return BOSS_ROOM_SCENE
 	var candidates := ROOM_SCENES.filter(
 		func(scene: PackedScene) -> bool: return scene != current_room_scene
 	)

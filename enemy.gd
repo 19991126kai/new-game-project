@@ -32,9 +32,11 @@ var hp: int = MAX_HP[Rank.NORMAL]
 
 # 移動設定
 
-const SPEED: float = 100.0
+## 段階ごとの歩く速さ（ピクセル/秒）。仮ボスは俊敏に動く
+const SPEED := { Rank.NORMAL: 100.0, Rank.MID_BOSS: 100.0, Rank.BOSS: 280.0 }
 const GRAVITY: float = 980.0
-const DETECTION_RANGE: float = 250.0
+## 段階ごとの、プレイヤーを見つけて追いかけ始める横の距離（ピクセル）。仮ボスは部屋のどこにいても追ってくる
+const DETECTION_RANGE := { Rank.NORMAL: 250.0, Rank.MID_BOSS: 250.0, Rank.BOSS: 3000.0 }
 
 var player: CharacterBody2D
 
@@ -59,8 +61,10 @@ const ATTACK_BOX_SIZE := Vector2(60, 130)
 const ATTACK_BOX_OFFSET := Vector2(30, -65)
 ## 振り下ろしてから当たり判定を出し続ける時間（秒）。この間に 1 回だけ当たる
 const ATTACK_ACTIVE_DURATION: float = 0.1
-const ATTACK_COOLDOWN: float = 1.5
-const ATTACK_WINDUP: float = 0.5
+## 段階ごとの、攻撃してから次の攻撃を始められるまでの時間（秒）
+const ATTACK_COOLDOWN := { Rank.NORMAL: 1.5, Rank.MID_BOSS: 1.5, Rank.BOSS: 0.8 }
+## 段階ごとの、刃を振り下ろす前の溜めの時間（秒）。プレイヤーが避けるための予告になる
+const ATTACK_WINDUP := { Rank.NORMAL: 0.5, Rank.MID_BOSS: 0.5, Rank.BOSS: 0.3 }
 
 var attack_cooldown_time: float = 0.0
 var attack_windup_time: float = 0.0
@@ -90,6 +94,7 @@ const FRAME_IDLE: int = 0
 const FRAME_WALK_FIRST: int = 1
 const WALK_FRAME_COUNT: int = 4
 const FRAME_WINDUP: int = 5
+## 通常の速さで歩くときの、歩く絵の切り替えの速さ（コマ/秒）
 const WALK_FPS: float = 8.0
 
 var walk_time: float = 0.0
@@ -205,7 +210,7 @@ func _physics_process(delta: float) -> void:
 			attack_hit_done = true
 			player.receive_attack(ATTACK_POWER[rank])
 		if attack_active_time <= 0.0:
-			attack_cooldown_time = ATTACK_COOLDOWN
+			attack_cooldown_time = ATTACK_COOLDOWN[rank]
 
 	# 溜め中：終わったら振り下ろす
 	elif is_preparing_attack:
@@ -221,13 +226,13 @@ func _physics_process(delta: float) -> void:
 		velocity.x = 0
 		if attack_cooldown_time <= 0:
 			is_preparing_attack = true
-			attack_windup_time = ATTACK_WINDUP
+			attack_windup_time = ATTACK_WINDUP[rank]
 
 	# プレイヤーを追跡
 
-	elif distance <= DETECTION_RANGE:
+	elif distance <= DETECTION_RANGE[rank]:
 		var direction := signf(player.global_position.x - global_position.x)
-		velocity.x = direction * SPEED
+		velocity.x = direction * SPEED[rank]
 
 	else:
 		velocity.x = 0
@@ -246,7 +251,8 @@ func update_animation(delta: float) -> void:
 		enemy_sprite.frame = FRAME_WINDUP
 		walk_time = 0.0
 	elif absf(velocity.x) > 1.0 and is_on_floor():
-		walk_time += delta
+		# 足が滑って見えないよう、歩く速さに合わせて絵の切り替えも速くする
+		walk_time += delta * SPEED[rank] / SPEED[Rank.NORMAL]
 		var step := int(walk_time * WALK_FPS) % WALK_FRAME_COUNT
 		enemy_sprite.frame = FRAME_WALK_FIRST + step
 	else:
