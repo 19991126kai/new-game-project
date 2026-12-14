@@ -10,7 +10,7 @@ signal damaged(amount: int)
 
 # 基本移動
 ## 左右に走る速さ（ピクセル/秒）
-const SPEED: float = 380.0
+const SPEED: float = 530.0
 ## ジャンプした瞬間の上向きの速さ（ピクセル/秒）。最高で約 160px（5 マス）跳べる
 const JUMP_VELOCITY: float = -865.0
 ## 上っているときの重力（ピクセル/秒²）。約 0.37 秒で最高点に着く
