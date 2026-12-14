@@ -11,11 +11,11 @@ AI コーディングアシスタント（Codex、ChatGPT、Claude Code など�
 - メインシーン：`Main.tscn`（`Main` の下に、一時停止で止まる `World` と、止まらない `HUD` がある。プレイヤーと部屋は `World` の下に置く）
 - 主なスクリプト
   - `main.gd`：ゲーム全体の進行役。部屋の入れ替えと暗転、HUD、撃破数と経験値、レベルアップ時の強化選択、一時停止、ゲームオーバーとリトライ
-  - `Scenes/rooms/room.gd`（`Room`）：1 部屋分の処理。敵の出現、全滅したら出口を開く。部屋のシーンは `Scenes/rooms/room_*.tscn`
+  - `Scenes/rooms/room.gd`（`Room`）：1 部屋分の処理。敵はウェーブ（`EnemySpawns/Wave*` の下の Marker2D）ごとに出し、前のウェーブを倒しきってからプレイヤーが近づくと次が出る。最後のウェーブを倒したら出口を開く。部屋のシーンは `Scenes/rooms/room_*.tscn`
   - `Scenes/rooms/room_exit.gd`（`RoomExit`）：部屋の出口。`is_hard_route` で強いルートかどうかを決める
   - `player.gd`（`Player`）：移動、ジャンプ、ダッシュ（残像つき）、近接攻撃、射撃。攻撃ごとに「出している間も動けるか」を `BASE_MOVABLE_ATTACKS` で決める（スキルの `movable_attacks` でも動けるようにできる）
   - `attack_type.gd`（`AttackType`）：攻撃の種類（近接攻撃・射撃）
-  - `enemy.gd`（`Enemy`）：HP、プレイヤー追跡、撃破時の演出（`defeated` シグナル）
+  - `enemy.gd`（`Enemy`）：HP、プレイヤー追跡、撃破時の演出（`defeated` シグナル）。強さの段階（`Rank`：通常・中ボス・仮ボス）で HP・攻撃・色が変わる
   - `CameraShake.gd`：カメラの揺れ（`shake(strength, duration)`）
   - `Scenes/bullet.gd`、`Scenes/HitEffect.gd`：弾とヒットエフェクト
   - `input_device.gd`（オートロード `InputDevice`）：今使っている入力機器（キーボード / Xbox / PlayStation / Nintendo）を見張り、変わったら `changed` シグナルを出す

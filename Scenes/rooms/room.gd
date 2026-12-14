@@ -1,7 +1,10 @@
 class_name Room
 extends Node2D
 ## 1 部屋分のシーンに付けるスクリプト。
-## 敵を出現位置（EnemySpawns の Marker2D）から出し、全滅させたら出口（Exits の RoomExit）を開く。
+## 敵はウェーブ（EnemySpawns の下の Node2D。スタートから奥へ順に並べる）ごとに出す。
+## 1 つ前のウェーブを倒しきったあと、プレイヤーが次のウェーブの出現位置（中の Marker2D）に近づくと、
+## そのウェーブの敵が一度に出る。出現位置は 1 回きりで、その場に立ち止まっていても新しい敵は出ない。
+## 最後のウェーブを倒しきったら出口（Exits の RoomExit）を開く。
 
 ## 部屋の敵を 1 体倒すたびに出す。[param position] は倒れた敵の体の中心
 signal enemy_defeated(position: Vector2)
@@ -15,24 +18,19 @@ signal cleared(drop_position: Vector2)
 
 const ENEMY_SCENE: PackedScene = preload("res://Enemy.tscn")
 
-## 強いルートから入ったときの、敵の数の倍率
+## 強いルートから入ったときの、ウェーブごとの敵の数の倍率
 const HARD_ROUTE_ENEMY_MULTIPLIER: float = 1.5
+## 1 つの出現位置から 2 体以上出すときに、横にずらす間隔（ピクセル）
+const EXTRA_ENEMY_SPACING: float = 70.0
 
-## この部屋で出す敵の合計数
-@export var enemy_count: int = 5
-## 同時に出ている敵の上限
-@export var max_alive_enemies: int = 3
-## 敵を出す間隔（秒）
-@export var spawn_interval: float = 2.0
-## プレイヤーからこの距離より近い出現位置は使わない
-@export var min_player_distance: float = 200.0
-## 他の敵からこの距離より近い出現位置は使わない
-@export var min_enemy_distance: float = 120.0
+## プレイヤーが出現位置のどれかに横にこの距離まで近づくと、ウェーブが始まる（画面の端くらい）
+@export var wave_trigger_distance: float = 700.0
 
 var player: Node2D
-var enemies_to_spawn: int = 0
+var is_hard_route: bool = false
 var alive_enemies: Array[Enemy] = []
-var spawn_timer: float = 0.0
+## 次に始めるウェーブの番号。全部終わったらウェーブの数と同じになる
+var next_wave_index: int = 0
 var is_cleared: bool = false
 var is_boss_room: bool = false
 var last_defeated_position: Vector2
@@ -48,31 +46,29 @@ func _ready() -> void:
 		exit.entered.connect(_on_exit_entered.bind(exit))
 
 
-func _physics_process(delta: float) -> void:
-	if is_cleared or player == null or enemies_to_spawn <= 0:
+func _physics_process(_delta: float) -> void:
+	if is_cleared or is_boss_room or player == null or not alive_enemies.is_empty():
 		return
-
-	spawn_timer -= delta
-	if spawn_timer <= 0.0:
-		spawn_timer = spawn_interval
-		try_spawn_enemy()
+	if next_wave_index >= enemy_spawns.get_child_count():
+		return
+	if is_player_near_wave(enemy_spawns.get_child(next_wave_index)):
+		start_next_wave()
 
 
 ## 部屋を始める。[param target_player] は敵が狙うプレイヤー。
-## [param boss_encounter] が true なら仮ボス 1 体を出す。通常の戦闘部屋では
-## [param is_hard_route] が true のときに敵を増やす。
-func start(target_player: Node2D, is_hard_route: bool, boss_encounter: bool) -> void:
+## [param boss_encounter] が true なら、最初のウェーブの場所に仮ボス 1 体だけを出す。
+## 通常の戦闘部屋では、[param hard_route] が true のときに敵を増やし、最後のウェーブに中ボスを入れる。
+func start(target_player: Node2D, hard_route: bool, boss_encounter: bool) -> void:
 	player = target_player
+	is_hard_route = hard_route
 	is_boss_room = boss_encounter
-	enemies_to_spawn = enemy_count
-	if is_boss_room:
-		enemies_to_spawn = 1
-		exits.hide()
-	elif is_hard_route:
-		enemies_to_spawn = ceili(enemy_count * HARD_ROUTE_ENEMY_MULTIPLIER)
-	spawn_timer = 0.0
+	next_wave_index = 0
 
-	if enemies_to_spawn <= 0:
+	if is_boss_room:
+		exits.hide()
+		var first_spawn: Marker2D = enemy_spawns.get_child(0).get_child(0)
+		spawn_enemy(first_spawn.global_position, Enemy.Rank.BOSS)
+	elif enemy_spawns.get_child_count() == 0:
 		clear()
 
 
@@ -97,39 +93,40 @@ func get_camera_limits() -> Rect2:
 	return Rect2(top_left, Vector2(used.size) * tile_size)
 
 
-func try_spawn_enemy() -> void:
-	if alive_enemies.size() >= max_alive_enemies:
-		return
+func is_player_near_wave(wave: Node) -> bool:
+	for spawn_point: Marker2D in wave.get_children():
+		if absf(spawn_point.global_position.x - player.global_position.x) <= wave_trigger_distance:
+			return true
+	return false
 
-	var safe_positions: Array[Vector2] = []
-	for spawn_point: Marker2D in enemy_spawns.get_children():
-		if is_safe_spawn_position(spawn_point.global_position):
-			safe_positions.append(spawn_point.global_position)
 
-	if safe_positions.is_empty():
-		return
+## 次のウェーブの敵を出す。強いルートでは数を増やし、最後のウェーブには中ボスを入れる
+func start_next_wave() -> void:
+	var spawn_points := enemy_spawns.get_child(next_wave_index).get_children()
+	var is_last_wave := next_wave_index == enemy_spawns.get_child_count() - 1
+	next_wave_index += 1
 
+	var count := spawn_points.size()
+	if is_hard_route:
+		count = ceili(count * HARD_ROUTE_ENEMY_MULTIPLIER)
+	for i in count:
+		var spawn_point: Marker2D = spawn_points[i % spawn_points.size()]
+		var offset := Vector2(EXTRA_ENEMY_SPACING * (i / spawn_points.size()), 0)
+		spawn_enemy(spawn_point.global_position + offset, Enemy.Rank.NORMAL)
+
+	if is_hard_route and is_last_wave:
+		var boss_point: Marker2D = spawn_points[-1]
+		spawn_enemy(boss_point.global_position - Vector2(EXTRA_ENEMY_SPACING, 0), Enemy.Rank.MID_BOSS)
+
+
+func spawn_enemy(at: Vector2, rank: Enemy.Rank) -> void:
 	var enemy: Enemy = ENEMY_SCENE.instantiate()
-	if is_boss_room:
-		enemy.configure_as_boss()
+	enemy.configure(rank)
 	enemy.defeated.connect(_on_enemy_defeated.bind(enemy))
 	enemy.damaged.connect(enemy_damaged.emit)
 	add_child(enemy)
-	enemy.global_position = safe_positions.pick_random()
-
+	enemy.global_position = at
 	alive_enemies.append(enemy)
-	enemies_to_spawn -= 1
-
-
-func is_safe_spawn_position(spawn_position: Vector2) -> bool:
-	if spawn_position.distance_to(player.global_position) < min_player_distance:
-		return false
-
-	for enemy in alive_enemies:
-		if spawn_position.distance_to(enemy.global_position) < min_enemy_distance:
-			return false
-
-	return true
 
 
 func clear() -> void:
@@ -146,7 +143,7 @@ func _on_enemy_defeated(enemy: Enemy) -> void:
 	last_defeated_position = enemy.global_position
 	enemy_defeated.emit(enemy.get_body_center())
 
-	if enemies_to_spawn <= 0 and alive_enemies.is_empty():
+	if alive_enemies.is_empty() and (is_boss_room or next_wave_index >= enemy_spawns.get_child_count()):
 		clear()
 
 

@@ -5,21 +5,24 @@ signal defeated
 ## ダメージを受けたとき。[param amount] は受けたダメージ、[param position] は体の中心（ワールド座標）
 signal damaged(amount: int, position: Vector2)
 
-# HP
+# 強さの段階
 
-## 通常の装甲兵の最大 HP
-const BASE_MAX_HP: int = 300
-## 仮ボスの最大 HP
-const BOSS_MAX_HP: int = 1800
-## 通常の装甲兵の攻撃ダメージ
-const BASE_ATTACK_DAMAGE: int = 100
-## 仮ボスの攻撃ダメージ
-const BOSS_ATTACK_DAMAGE: int = 200
-## 通常の装甲兵と見分けるための仮ボスの色
-const BOSS_COLOR: Color = Color(1.0, 0.55, 0.75)
+## 敵の強さの段階。通常・中ボス（強いルートの最後のウェーブ）・仮ボス
+enum Rank { NORMAL, MID_BOSS, BOSS }
 
-var is_boss: bool = false
-var hp: int = BASE_MAX_HP
+## 段階ごとの最大 HP
+const MAX_HP := { Rank.NORMAL: 300, Rank.MID_BOSS: 900, Rank.BOSS: 1800 }
+## 段階ごとの攻撃ダメージ
+const ATTACK_DAMAGE := { Rank.NORMAL: 100, Rank.MID_BOSS: 150, Rank.BOSS: 200 }
+## 段階ごとに絵へかける色（通常の装甲兵と見分けるため）
+const RANK_COLOR := {
+	Rank.NORMAL: Color.WHITE,
+	Rank.MID_BOSS: Color(1.0, 0.8, 0.35),
+	Rank.BOSS: Color(1.0, 0.55, 0.75),
+}
+
+var rank: Rank = Rank.NORMAL
+var hp: int = MAX_HP[Rank.NORMAL]
 
 @onready var hp_bar = $HPBar
 @onready var enemy_sprite = $Sprite2D
@@ -90,9 +93,9 @@ var knockback_duration = 0.0
 
 # 初期化
 
-## シーンツリーに追加する前に呼び、装甲兵を仮ボスにする。
-func configure_as_boss() -> void:
-	is_boss = true
+## シーンツリーに追加する前に呼び、強さの段階を [param new_rank] にする
+func configure(new_rank: Rank) -> void:
+	rank = new_rank
 
 
 func _ready() -> void:
@@ -100,12 +103,11 @@ func _ready() -> void:
 
 	player = get_tree().get_first_node_in_group("player")
 
-	hp = BOSS_MAX_HP if is_boss else BASE_MAX_HP
+	hp = MAX_HP[rank]
 	hp_bar.max_value = hp
 	hp_bar.value = hp
 
-	if is_boss:
-		enemy_sprite.modulate *= BOSS_COLOR
+	enemy_sprite.modulate *= RANK_COLOR[rank]
 	original_color = enemy_sprite.modulate
 
 # 毎フレームの処理
@@ -171,7 +173,7 @@ func _physics_process(delta: float) -> void:
 		attack_active_time -= delta
 		if not attack_hit_done and is_player_in_attack_box():
 			attack_hit_done = true
-			player.take_damage(BOSS_ATTACK_DAMAGE if is_boss else BASE_ATTACK_DAMAGE)
+			player.take_damage(ATTACK_DAMAGE[rank])
 		if attack_active_time <= 0.0:
 			attack_cooldown_time = ATTACK_COOLDOWN
 
@@ -321,7 +323,7 @@ func die() -> void:
 	var shatter := ShatterEffect.new()
 	enemy_sprite.modulate = original_color
 	shatter.setup(enemy_sprite)
-	if is_boss:
+	if rank == Rank.BOSS:
 		# クリア表示で World が一時停止しても、仮ボスの撃破演出は再生する
 		shatter.process_mode = Node.PROCESS_MODE_ALWAYS
 	get_parent().add_child(shatter)
