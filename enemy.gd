@@ -14,6 +14,8 @@ enum Rank { NORMAL, MID_BOSS, BOSS }
 const MAX_HP := { Rank.NORMAL: 300, Rank.MID_BOSS: 900, Rank.BOSS: 1800 }
 ## 段階ごとの攻撃力。当たったときのダメージは、この前後でばらつく（Damage.roll）
 const ATTACK_POWER := { Rank.NORMAL: 100, Rank.MID_BOSS: 150, Rank.BOSS: 200 }
+## 段階ごとの防御力。受けるダメージを減らす（Damage.roll）
+const DEFENSE := { Rank.NORMAL: 0, Rank.MID_BOSS: 0, Rank.BOSS: 0 }
 ## 段階ごとに絵へかける色（通常の装甲兵と見分けるため）
 const RANK_COLOR := {
 	Rank.NORMAL: Color.WHITE,
@@ -173,7 +175,7 @@ func _physics_process(delta: float) -> void:
 		attack_active_time -= delta
 		if not attack_hit_done and is_player_in_attack_box():
 			attack_hit_done = true
-			player.take_damage(Damage.roll(ATTACK_POWER[rank]))
+			player.receive_attack(ATTACK_POWER[rank])
 		if attack_active_time <= 0.0:
 			attack_cooldown_time = ATTACK_COOLDOWN
 
@@ -336,13 +338,14 @@ func die() -> void:
 # 攻撃を受ける
 
 ## プレイヤーの攻撃が当たったときに呼ぶ。ヒットストップ・ノックバック・ダメージ・ヒットエフェクトをまとめて行う。
+## [param attack_power] は攻撃した側の攻撃力（ダメージは自分の防御力で減らしてから決める）、
 ## [param source_position] は攻撃した側の位置（ノックバックの向きに使う）、[param hit_position] はエフェクトを出す位置
-func receive_hit(damage: int, source_position: Vector2, hit_position: Vector2, knockback_strength: float, knockback_duration: float) -> void:
+func receive_hit(attack_power: int, source_position: Vector2, hit_position: Vector2, knockback_strength: float, knockback_duration: float) -> void:
 	if is_dying:
 		return
 	apply_hitstop()
 	apply_knockback(source_position, knockback_strength, knockback_duration)
-	take_damage(damage)
+	take_damage(Damage.roll(attack_power, DEFENSE[rank]))
 
 	var effect: Node2D = HIT_EFFECT_SCENE.instantiate()
 	get_parent().add_child(effect)

@@ -11,6 +11,7 @@ enum Stat {
 	ATTACK_COOLDOWN,
 	SHOOT_COOLDOWN,
 	DASH_COOLDOWN,
+	DEFENSE, ## 防御力（受けるダメージを減らす）。.tres には番号で保存されるので、新しい種類は必ず最後に足す
 }
 
 ## 変え方。足し算は先にまとめて足し、そのあと掛け算をまとめて掛ける

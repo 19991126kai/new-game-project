@@ -109,6 +109,8 @@ var original_color: Color
 ## スキルなしのときの斬撃と射撃の攻撃力。当たったときのダメージは、この前後でばらつく（Damage.roll）
 const BASE_SLASH_ATTACK: int = 100
 const BASE_SHOOT_ATTACK: int = 100
+## スキルなしのときの防御力。受けるダメージを減らす（Damage.roll）
+const BASE_DEFENSE: int = 0
 
 ## 取ったスキル。同じスキルを重ねて取ると、同じものが複数入る
 var skills: Array[Skill] = []
@@ -121,9 +123,11 @@ var hp: int = BASE_MAX_HP
 var move_speed: float = SPEED
 var slash_attack: int = BASE_SLASH_ATTACK
 var shoot_attack: int = BASE_SHOOT_ATTACK
+var defense: int = BASE_DEFENSE
 var shoot_cooldown: float = SHOOT_COOLDOWN
 var attack_cooldown: float = ATTACK_COOLDOWN
 var dash_cooldown: float = DASH_COOLDOWN
+
 
 func _ready():
 	add_to_group("player")
@@ -320,7 +324,7 @@ func perform_attack():
 	for result in results:
 		var body: Object = result.collider
 		if body is Enemy:
-			body.receive_hit(Damage.roll(slash_attack), global_position, body.global_position, MELEE_KNOCKBACK_SPEED, MELEE_KNOCKBACK_DURATION)
+			body.receive_hit(slash_attack, global_position, body.global_position, MELEE_KNOCKBACK_SPEED, MELEE_KNOCKBACK_DURATION)
 			$Camera2D.shake(MELEE_SHAKE_STRENGTH, MELEE_SHAKE_DURATION)
 
 func shoot_bullet():
@@ -353,7 +357,13 @@ func set_character_color(color: Color):
 	dash_sprite.modulate = color
 	attack_sprite.modulate = color
 
-func take_damage(damage):
+## 敵の攻撃が当たったときに呼ぶ。[param attack_power] は敵の攻撃力で、自分の防御力で減らしてからダメージを受ける
+func receive_attack(attack_power: int) -> void:
+	take_damage(Damage.roll(attack_power, defense))
+
+
+## [param damage] だけ HP を減らす。無敵時間中は何もしない
+func take_damage(damage: int) -> void:
 	if invincible_time > 0.0:
 		return
 	hp = max(hp - damage, 0)
@@ -437,6 +447,7 @@ func recalculate_stats() -> void:
 	max_hp = roundi(calc_stat(StatModifier.Stat.MAX_HP, BASE_MAX_HP))
 	slash_attack = roundi(calc_stat(StatModifier.Stat.SLASH_ATTACK, BASE_SLASH_ATTACK))
 	shoot_attack = roundi(calc_stat(StatModifier.Stat.SHOOT_ATTACK, BASE_SHOOT_ATTACK))
+	defense = roundi(calc_stat(StatModifier.Stat.DEFENSE, BASE_DEFENSE))
 	move_speed = calc_stat(StatModifier.Stat.MOVE_SPEED, SPEED)
 	attack_cooldown = maxf(calc_stat(StatModifier.Stat.ATTACK_COOLDOWN, ATTACK_COOLDOWN), MIN_ATTACK_COOLDOWN)
 	shoot_cooldown = maxf(calc_stat(StatModifier.Stat.SHOOT_COOLDOWN, SHOOT_COOLDOWN), MIN_SHOOT_COOLDOWN)
