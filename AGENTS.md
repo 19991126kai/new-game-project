@@ -15,7 +15,7 @@ AI コーディングアシスタント（Codex、ChatGPT、Claude Code など�
   - `Scenes/rooms/room_exit.gd`（`RoomExit`）：部屋の出口。`is_hard_route` で強いルートかどうかを決める
   - `player.gd`（`Player`）：移動、ジャンプ、ダッシュ（残像つき）、斬撃、射撃。攻撃ごとに「出している間も動けるか」を `BASE_MOVABLE_ATTACKS` で決める（スキルの `movable_attacks` でも動けるようにできる）
   - `attack_type.gd`（`AttackType`）：攻撃の種類（斬撃・射撃。打撃などはここに足す）
-  - `damage.gd`（`Damage`）：攻撃力と防御力からダメージを決める（`Damage.roll()`）。攻撃力を「× `DEFENSE_SCALE` ÷ (`DEFENSE_SCALE` + 防御力)」で減らし、その ±`VARIANCE` でばらつかせる。ダメージは受ける側が自分の防御力で計算する（敵は `receive_hit()`、プレイヤーは `receive_attack()` に攻撃力を渡す）。プレイヤーは斬撃と射撃の攻撃力を別々に持つ
+  - `damage.gd`（`Damage`）：攻撃力と防御力からダメージを決める（`Damage.roll()`）。攻撃力を「× `DEFENSE_SCALE` ÷ (`DEFENSE_SCALE` + 防御力)」で減らし、その ±`VARIANCE` でばらつかせ、会心なら会心ダメージの倍率を掛ける（会心かどうかは攻撃する側が `Damage.roll_critical()` で決める）。ダメージは受ける側が自分の防御力で計算する（敵は `receive_hit()`、プレイヤーは `receive_attack()` に攻撃力を渡す）。プレイヤーは斬撃と射撃の攻撃力を別々に持つ
   - `enemy.gd`（`Enemy`）：HP、プレイヤー追跡、撃破時の演出（`defeated` シグナル）。強さの段階（`Rank`：通常・中ボス・仮ボス）で HP・攻撃・色が変わる
   - `CameraShake.gd`：カメラの揺れ（`shake(strength, duration)`）
   - `Scenes/bullet.gd`、`Scenes/HitEffect.gd`：弾とヒットエフェクト

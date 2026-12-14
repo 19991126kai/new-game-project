@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://skills/stat_modifier.gd" id="1_mrqxw"]
+[ext_resource type="Script" path="res://skills/skill.gd" id="2_qkoqq"]
+
+[sub_resource type="Resource" id="Resource_crit1"]
+script = ExtResource("1_mrqxw")
+stat = 8
+value = 0.05
+
+[resource]
+script = ExtResource("2_qkoqq")
+display_name = "会心強化"
+description = "会心率 +5%"
+modifiers = Array[ExtResource("1_mrqxw")]([SubResource("Resource_crit1")])

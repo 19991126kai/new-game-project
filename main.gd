@@ -62,6 +62,9 @@ const POPUP_LAYER: int = 1
 ## 敵が受けたダメージの数字の色と大きさ
 const ENEMY_DAMAGE_COLOR := Color(1.0, 1.0, 1.0)
 const ENEMY_DAMAGE_FONT_SIZE: int = 24
+## 会心のときの、敵のダメージの数字の色と大きさ
+const ENEMY_CRITICAL_COLOR := Color(1.0, 0.6, 0.1)
+const ENEMY_CRITICAL_FONT_SIZE: int = 34
 ## 敵のダメージの数字を、敵の体の中心からどれだけ上に出すか（ワールドのピクセル）
 const ENEMY_DAMAGE_OFFSET := Vector2(0, -80)
 ## 敵のダメージの数字を左右にばらつかせる幅（ワールドのピクセル）。続けて当てたときに重ならないように
@@ -416,9 +419,13 @@ func clear_popups() -> void:
 		popup.queue_free()
 
 
-func _on_enemy_damaged(amount: int, enemy_position: Vector2) -> void:
+func _on_enemy_damaged(amount: int, enemy_position: Vector2, is_critical: bool) -> void:
 	var spread := randf_range(-ENEMY_DAMAGE_SPREAD, ENEMY_DAMAGE_SPREAD)
-	show_popup(str(amount), ENEMY_DAMAGE_COLOR, ENEMY_DAMAGE_FONT_SIZE, enemy_position + ENEMY_DAMAGE_OFFSET + Vector2(spread, 0))
+	var at := enemy_position + ENEMY_DAMAGE_OFFSET + Vector2(spread, 0)
+	if is_critical:
+		show_popup(str(amount), ENEMY_CRITICAL_COLOR, ENEMY_CRITICAL_FONT_SIZE, at)
+	else:
+		show_popup(str(amount), ENEMY_DAMAGE_COLOR, ENEMY_DAMAGE_FONT_SIZE, at)
 
 
 func _on_player_damaged(amount: int) -> void:
