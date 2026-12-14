@@ -17,6 +17,8 @@ const HIT_COLLISION_MASK: int = 1
 var shooter_rid: RID
 ## 撃った人の射撃の攻撃力。当たったときのダメージは、この前後でばらつく
 var attack_power: int = 100
+## 会心ならダメージに掛ける倍率。会心でなければ 1.0
+var critical_multiplier: float = 1.0
 ## 飛ぶ向き（1 で右、-1 で左）
 var direction: int = 1
 var traveled_distance: float = 0.0
@@ -53,7 +55,7 @@ func _physics_process(delta: float) -> void:
 	if not result.is_empty():
 		var body: Object = result.collider
 		if body is Enemy:
-			body.receive_hit(attack_power, global_position, result.position, KNOCKBACK_SPEED, KNOCKBACK_DURATION)
+			body.receive_hit(attack_power, global_position, result.position, KNOCKBACK_SPEED, KNOCKBACK_DURATION, critical_multiplier)
 			hit_landed.emit()
 		queue_free()
 		return

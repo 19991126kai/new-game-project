@@ -12,6 +12,8 @@ enum Stat {
 	SHOOT_COOLDOWN,
 	DASH_COOLDOWN,
 	DEFENSE, ## 防御力（受けるダメージを減らす）。.tres には番号で保存されるので、新しい種類は必ず最後に足す
+	CRITICAL_RATE, ## 会心率（0〜1。0.05 で 5%）
+	CRITICAL_DAMAGE, ## 会心ダメージの倍率（1.5 で 1.5 倍）
 }
 
 ## 変え方。足し算は先にまとめて足し、そのあと掛け算をまとめて掛ける

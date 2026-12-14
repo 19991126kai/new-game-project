@@ -111,6 +111,9 @@ const BASE_SLASH_ATTACK: int = 100
 const BASE_SHOOT_ATTACK: int = 100
 ## スキルなしのときの防御力。受けるダメージを減らす（Damage.roll）
 const BASE_DEFENSE: int = 0
+## スキルなしのときの会心率（0〜1）と、会心のときにダメージへ掛ける倍率
+const BASE_CRITICAL_RATE: float = 0.05
+const BASE_CRITICAL_DAMAGE: float = 1.5
 
 ## 取ったスキル。同じスキルを重ねて取ると、同じものが複数入る
 var skills: Array[Skill] = []
@@ -124,6 +127,8 @@ var move_speed: float = SPEED
 var slash_attack: int = BASE_SLASH_ATTACK
 var shoot_attack: int = BASE_SHOOT_ATTACK
 var defense: int = BASE_DEFENSE
+var critical_rate: float = BASE_CRITICAL_RATE
+var critical_damage: float = BASE_CRITICAL_DAMAGE
 var shoot_cooldown: float = SHOOT_COOLDOWN
 var attack_cooldown: float = ATTACK_COOLDOWN
 var dash_cooldown: float = DASH_COOLDOWN
@@ -324,7 +329,8 @@ func perform_attack():
 	for result in results:
 		var body: Object = result.collider
 		if body is Enemy:
-			body.receive_hit(slash_attack, global_position, body.global_position, MELEE_KNOCKBACK_SPEED, MELEE_KNOCKBACK_DURATION)
+			var critical_multiplier := Damage.roll_critical(critical_rate, critical_damage)
+			body.receive_hit(slash_attack, global_position, body.global_position, MELEE_KNOCKBACK_SPEED, MELEE_KNOCKBACK_DURATION, critical_multiplier)
 			$Camera2D.shake(MELEE_SHAKE_STRENGTH, MELEE_SHAKE_DURATION)
 
 func shoot_bullet():
@@ -334,8 +340,9 @@ func shoot_bullet():
 	bullet.shooter_rid = get_rid()
 	bullet.hit_landed.connect(_on_bullet_hit_landed)
 
-	# プレイヤーの銃撃攻撃力を弾丸に引き継ぐ
+	# 射撃の攻撃力と、会心かどうか（撃った時点で決める）を弾に渡す
 	bullet.attack_power = shoot_attack
+	bullet.critical_multiplier = Damage.roll_critical(critical_rate, critical_damage)
 
 	get_parent().add_child(bullet)
 
@@ -448,6 +455,8 @@ func recalculate_stats() -> void:
 	slash_attack = roundi(calc_stat(StatModifier.Stat.SLASH_ATTACK, BASE_SLASH_ATTACK))
 	shoot_attack = roundi(calc_stat(StatModifier.Stat.SHOOT_ATTACK, BASE_SHOOT_ATTACK))
 	defense = roundi(calc_stat(StatModifier.Stat.DEFENSE, BASE_DEFENSE))
+	critical_rate = clampf(calc_stat(StatModifier.Stat.CRITICAL_RATE, BASE_CRITICAL_RATE), 0.0, 1.0)
+	critical_damage = calc_stat(StatModifier.Stat.CRITICAL_DAMAGE, BASE_CRITICAL_DAMAGE)
 	move_speed = calc_stat(StatModifier.Stat.MOVE_SPEED, SPEED)
 	attack_cooldown = maxf(calc_stat(StatModifier.Stat.ATTACK_COOLDOWN, ATTACK_COOLDOWN), MIN_ATTACK_COOLDOWN)
 	shoot_cooldown = maxf(calc_stat(StatModifier.Stat.SHOOT_COOLDOWN, SHOOT_COOLDOWN), MIN_SHOOT_COOLDOWN)

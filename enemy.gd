@@ -2,8 +2,9 @@ class_name Enemy
 extends CharacterBody2D
 
 signal defeated
-## ダメージを受けたとき。[param amount] は受けたダメージ、[param position] は体の中心（ワールド座標）
-signal damaged(amount: int, position: Vector2)
+## ダメージを受けたとき。[param amount] は受けたダメージ、[param position] は体の中心（ワールド座標）、
+## [param is_critical] は会心だったか
+signal damaged(amount: int, position: Vector2, is_critical: bool)
 
 # 強さの段階
 
@@ -239,14 +240,14 @@ func update_sprite_color():
 
 # ダメージ処理
 
-## [param damage] だけ HP を減らし、HP がなくなったら撃破処理を始める。
-func take_damage(damage: int) -> void:
+## [param damage] だけ HP を減らし、HP がなくなったら撃破処理を始める。[param is_critical] は会心だったか（表示に使う）
+func take_damage(damage: int, is_critical: bool = false) -> void:
 	if is_dying:
 		return
 
 	hp = maxi(hp - damage, 0)
 	hp_bar.value = hp
-	damaged.emit(damage, get_body_center())
+	damaged.emit(damage, get_body_center(), is_critical)
 
 	if hp <= 0:
 		die()
@@ -339,13 +340,14 @@ func die() -> void:
 
 ## プレイヤーの攻撃が当たったときに呼ぶ。ヒットストップ・ノックバック・ダメージ・ヒットエフェクトをまとめて行う。
 ## [param attack_power] は攻撃した側の攻撃力（ダメージは自分の防御力で減らしてから決める）、
-## [param source_position] は攻撃した側の位置（ノックバックの向きに使う）、[param hit_position] はエフェクトを出す位置
-func receive_hit(attack_power: int, source_position: Vector2, hit_position: Vector2, knockback_strength: float, knockback_duration: float) -> void:
+## [param source_position] は攻撃した側の位置（ノックバックの向きに使う）、[param hit_position] はエフェクトを出す位置、
+## [param critical_multiplier] は会心のときにダメージへ掛ける倍率（会心でなければ 1.0）
+func receive_hit(attack_power: int, source_position: Vector2, hit_position: Vector2, knockback_strength: float, knockback_duration: float, critical_multiplier: float = 1.0) -> void:
 	if is_dying:
 		return
 	apply_hitstop()
 	apply_knockback(source_position, knockback_strength, knockback_duration)
-	take_damage(Damage.roll(attack_power, DEFENSE[rank]))
+	take_damage(Damage.roll(attack_power, DEFENSE[rank], critical_multiplier), critical_multiplier > 1.0)
 
 	var effect: Node2D = HIT_EFFECT_SCENE.instantiate()
 	get_parent().add_child(effect)

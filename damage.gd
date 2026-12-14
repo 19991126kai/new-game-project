@@ -8,8 +8,13 @@ const VARIANCE: float = 0.1
 const DEFENSE_SCALE: float = 100.0
 
 
-## [param attack_power] を [param defense] で減らし、ばらつきを付けたダメージを返す。最低でも 1。
-## 減らし方は「攻撃力 × DEFENSE_SCALE ÷ (DEFENSE_SCALE + 防御力)」
-static func roll(attack_power: int, defense: int = 0) -> int:
+## [param attack_power] を [param defense] で減らし、ばらつきを付け、[param critical_multiplier]（会心でなければ 1.0）を掛けたダメージを返す。
+## 減らし方は「攻撃力 × DEFENSE_SCALE ÷ (DEFENSE_SCALE + 防御力)」。途中は小数のまま計算し、最後に四捨五入する。最低でも 1
+static func roll(attack_power: int, defense: int = 0, critical_multiplier: float = 1.0) -> int:
 	var reduced := attack_power * DEFENSE_SCALE / (DEFENSE_SCALE + maxi(defense, 0))
-	return maxi(roundi(reduced * randf_range(1.0 - VARIANCE, 1.0 + VARIANCE)), 1)
+	return maxi(roundi(reduced * randf_range(1.0 - VARIANCE, 1.0 + VARIANCE) * critical_multiplier), 1)
+
+
+## [param rate]（0〜1）の確率で会心にする。会心なら [param critical_damage] を、そうでなければ 1.0 を返す（ダメージに掛ける倍率）
+static func roll_critical(rate: float, critical_damage: float) -> float:
+	return critical_damage if randf() < rate else 1.0

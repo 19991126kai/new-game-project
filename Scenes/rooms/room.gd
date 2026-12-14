@@ -8,8 +8,9 @@ extends Node2D
 
 ## 部屋の敵を 1 体倒すたびに出す。[param position] は倒れた敵の体の中心
 signal enemy_defeated(position: Vector2)
-## 部屋の敵がダメージを受けるたびに出す。[param amount] は受けたダメージ、[param position] は敵の体の中心
-signal enemy_damaged(amount: int, position: Vector2)
+## 部屋の敵がダメージを受けるたびに出す。[param amount] は受けたダメージ、[param position] は敵の体の中心、
+## [param is_critical] は会心だったか
+signal enemy_damaged(amount: int, position: Vector2, is_critical: bool)
 ## プレイヤーが開いた出口に入ったときに出す。[param exit] は入った出口
 signal exit_entered(exit: RoomExit)
 ## 通常の戦闘部屋の敵を全滅させたときに出す（仮ボスの部屋では出さない）。
