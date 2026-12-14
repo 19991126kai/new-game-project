@@ -59,7 +59,7 @@ func _physics_process(_delta: float) -> void:
 
 
 ## 部屋を始める。[param target_player] は敵が狙うプレイヤー。
-## [param boss_encounter] が true なら、最初のウェーブの場所に仮ボス 1 体だけを出す。
+## [param boss_encounter] が true なら（ボス部屋 room_boss.tscn）、最初のウェーブの最初の出現位置に仮ボス 1 体だけを出す。
 ## 通常の戦闘部屋では、[param hard_route] が true のときに敵を増やし、最後のウェーブに中ボスを入れる。
 func start(target_player: Node2D, hard_route: bool, boss_encounter: bool) -> void:
 	player = target_player
