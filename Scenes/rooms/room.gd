@@ -2,8 +2,11 @@ class_name Room
 extends Node2D
 ## 1 部屋分のシーンに付けるスクリプト。
 ## 敵はウェーブ（EnemySpawns の下の Node2D。スタートから奥へ順に並べる）ごとに出す。
-## 1 つ前のウェーブを倒しきったあと、プレイヤーが次のウェーブの出現位置（中の Marker2D）に近づくと、
-## そのウェーブの敵が一度に出る。出現位置は 1 回きりで、その場に立ち止まっていても新しい敵は出ない。
+## ウェーブの中には、始まる地点の目印（[constant TRIGGER_NAME] という名前の Marker2D）を 1 つと、
+## 出現位置（それ以外の Marker2D）を置く。1 つ前のウェーブを倒しきったあと、
+## プレイヤーが目印の x を越えると、そのウェーブの敵が一度に出る。
+## 出現位置は目印より後ろに置いてもよい（前後から出て囲まれる）。敵は画面の中に現れてもよい。
+## 出現位置は 1 回きりで、その場に立ち止まっていても新しい敵は出ない。
 ## 最後のウェーブを倒しきったら出口（Exits の RoomExit）を開く。
 
 ## 部屋の敵を 1 体倒すたびに出す。[param position] は倒れた敵の体の中心
@@ -23,10 +26,8 @@ const ENEMY_SCENE: PackedScene = preload("res://Enemy.tscn")
 const HARD_ROUTE_ENEMY_MULTIPLIER: float = 1.5
 ## 1 つの出現位置から 2 体以上出すときに、横にずらす間隔（ピクセル）
 const EXTRA_ENEMY_SPACING: float = 70.0
-
-## プレイヤーが出現位置のどれかに横にこの距離まで近づくと、ウェーブが始まる。
-## 画面の端（プレイヤーから 960）より内側なので、敵は画面の中に現れる
-@export var wave_trigger_distance: float = 700.0
+## ウェーブが始まる地点の目印にする Marker2D の名前。ウェーブごとに 1 つ置く
+const TRIGGER_NAME: StringName = &"Trigger"
 
 var player: Node2D
 var is_hard_route: bool = false
@@ -53,7 +54,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	if next_wave_index >= enemy_spawns.get_child_count():
 		return
-	if is_player_near_wave(enemy_spawns.get_child(next_wave_index)):
+	if has_player_reached_wave(enemy_spawns.get_child(next_wave_index)):
 		start_next_wave()
 
 
@@ -68,7 +69,7 @@ func start(target_player: Node2D, hard_route: bool, boss_encounter: bool) -> voi
 
 	if is_boss_room:
 		exits.hide()
-		var first_spawn: Marker2D = enemy_spawns.get_child(0).get_child(0)
+		var first_spawn: Marker2D = get_spawn_points(enemy_spawns.get_child(0))[0]
 		spawn_enemy(first_spawn.global_position, Enemy.Rank.BOSS)
 	elif enemy_spawns.get_child_count() == 0:
 		clear()
@@ -95,16 +96,23 @@ func get_camera_limits() -> Rect2:
 	return Rect2(top_left, Vector2(used.size) * tile_size)
 
 
-func is_player_near_wave(wave: Node) -> bool:
-	for spawn_point: Marker2D in wave.get_children():
-		if absf(spawn_point.global_position.x - player.global_position.x) <= wave_trigger_distance:
-			return true
-	return false
+func has_player_reached_wave(wave: Node) -> bool:
+	var trigger: Marker2D = wave.get_node(NodePath(TRIGGER_NAME))
+	return player.global_position.x >= trigger.global_position.x
+
+
+## ウェーブの出現位置（始まる地点の目印を除いた Marker2D）
+func get_spawn_points(wave: Node) -> Array[Marker2D]:
+	var result: Array[Marker2D] = []
+	for child in wave.get_children():
+		if child is Marker2D and child.name != TRIGGER_NAME:
+			result.append(child)
+	return result
 
 
 ## 次のウェーブの敵を出す。強いルートでは数を増やし、最後のウェーブには中ボスを入れる
 func start_next_wave() -> void:
-	var spawn_points := enemy_spawns.get_child(next_wave_index).get_children()
+	var spawn_points := get_spawn_points(enemy_spawns.get_child(next_wave_index))
 	var is_last_wave := next_wave_index == enemy_spawns.get_child_count() - 1
 	next_wave_index += 1
 

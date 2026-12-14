@@ -11,7 +11,7 @@ AI コーディングアシスタント（Codex、ChatGPT、Claude Code など�
 - メインシーン：`Main.tscn`（`Main` の下に、一時停止で止まる `World` と、止まらない `HUD` がある。プレイヤーと部屋は `World` の下に置く）
 - 主なスクリプト
   - `main.gd`：ゲーム全体の進行役。部屋の入れ替えと暗転、HUD、撃破数と経験値、レベルアップ時の強化選択、一時停止、ゲームオーバーとリトライ
-  - `Scenes/rooms/room.gd`（`Room`）：1 部屋分の処理。敵はウェーブ（`EnemySpawns/Wave*` の下の Marker2D）ごとに出し、前のウェーブを倒しきってからプレイヤーが近づくと次が出る。最後のウェーブを倒したら出口を開く。部屋のシーンは `Scenes/rooms/room_*.tscn`
+  - `Scenes/rooms/room.gd`（`Room`）：1 部屋分の処理。敵はウェーブ（`EnemySpawns/Wave*`）ごとに出す。各ウェーブには始まる地点の目印（`Trigger` という名前の Marker2D）を 1 つと出現位置（それ以外の Marker2D）を置き、前のウェーブを倒しきってからプレイヤーが目印の x を越えると次が出る（出現位置は目印の後ろに置いてもよい）。最後のウェーブを倒したら出口を開く。部屋のシーンは `Scenes/rooms/room_*.tscn`
   - `Scenes/rooms/room_exit.gd`（`RoomExit`）：部屋の出口。`is_hard_route` で強いルートかどうかを決める
   - `player.gd`（`Player`）：移動、ジャンプ、ダッシュ（残像つき）、斬撃、射撃。攻撃ごとに「出している間も動けるか」を `BASE_MOVABLE_ATTACKS` で決める（スキルの `movable_attacks` でも動けるようにできる）
   - `attack_type.gd`（`AttackType`）：攻撃の種類（斬撃・射撃。打撃などはここに足す）
