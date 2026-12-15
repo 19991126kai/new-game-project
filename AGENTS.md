@@ -18,6 +18,7 @@ AI コーディングアシスタント（Codex、ChatGPT、Claude Code など�
   - `attack_type.gd`（`AttackType`）：攻撃の種類（斬撃・射撃。打撃などはここに足す）
   - `damage.gd`（`Damage`）：攻撃力と防御力からダメージを決める（`Damage.roll()`）。攻撃力を「× `DEFENSE_SCALE` ÷ (`DEFENSE_SCALE` + 防御力)」で減らし、その ±`VARIANCE` でばらつかせ、会心なら会心ダメージの倍率を掛ける（会心かどうかは攻撃する側が `Damage.roll_critical()` で決める）。ダメージは受ける側が自分の防御力で計算する（敵は `receive_hit()`、プレイヤーは `receive_attack()` に攻撃力を渡す）。プレイヤーは斬撃と射撃の攻撃力を別々に持つ
   - `enemy.gd`（`Enemy`）：HP、プレイヤー追跡、撃破時の演出（`defeated` シグナル）。強さの段階（`Rank`：通常・中ボス・仮ボス）で HP・攻撃・色が変わる
+  - `collision_layers.gd`（`CollisionLayers`）：当たり判定のレイヤーの割り当て（地面・すり抜け床・プレイヤー・敵）。プレイヤーと敵、敵どうしは体ではぶつからず、すり抜ける（重なると `soft_push.gd`（`SoftPush`）で軽く押し離す）。レイヤーの番号は直接書かず、これを使う
   - `CameraShake.gd`：カメラの揺れ（`shake(strength, duration)`）
   - `Scenes/bullet.gd`、`Scenes/HitEffect.gd`：弾とヒットエフェクト
   - `input_device.gd`（オートロード `InputDevice`）：今使っている入力機器（キーボード / Xbox / PlayStation / Nintendo）を見張り、変わったら `changed` シグナルを出す

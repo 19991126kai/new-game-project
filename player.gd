@@ -27,6 +27,12 @@ var facing_direction = 1
 
 # ダッシュ
 const DASH_SPEED = 850.0
+## 敵とこの横の距離より近いと、押し離される（ピクセル）
+const ENEMY_PUSH_DISTANCE: float = 52.0
+## 敵に押し離される速さの最大（ピクセル/秒）。走る速さよりずっと小さいので、歩けば押し分けて進める。ダッシュ中は押されない
+const ENEMY_PUSH_SPEED: float = 120.0
+## 縦の距離がこれより離れている敵からは押されない（ピクセル）
+const ENEMY_PUSH_HEIGHT: float = 60.0
 const DASH_DURATION = 0.15
 const DASH_COOLDOWN = 0.5
 var dash_time = 0.0
@@ -136,6 +142,9 @@ var dash_cooldown: float = DASH_COOLDOWN
 
 func _ready():
 	add_to_group("player")
+	# 敵とは体でぶつからない（すり抜ける）。地形にだけ当たる
+	collision_layer = CollisionLayers.PLAYER
+	collision_mask = CollisionLayers.SOLID | CollisionLayers.ONE_WAY
 	original_color = player_sprite.modulate
 	attack_visual.visible = false
 	muzzle_flash.visible = false
@@ -213,6 +222,9 @@ func _physics_process(delta):
 			velocity.x = direction * move_speed
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, move_speed)
+		# 敵と重なっていたら、左右に少しずつ押し離す（敵とは体でぶつからないので）
+		var enemies := get_tree().get_nodes_in_group("enemies")
+		velocity.x += SoftPush.get_speed(self, enemies, ENEMY_PUSH_DISTANCE, ENEMY_PUSH_HEIGHT, ENEMY_PUSH_SPEED)
 
 	move_and_slide()
 

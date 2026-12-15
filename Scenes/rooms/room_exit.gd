@@ -55,6 +55,7 @@ var open_time: float = 0.0
 
 
 func _ready() -> void:
+	collision_mask = CollisionLayers.PLAYER
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 	route_label.text = "HARD" if is_hard_route else "NORMAL"

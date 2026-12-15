@@ -34,8 +34,8 @@ const REWARD_ITEM_SPACING: float = 150.0
 const REWARD_ITEM_HEIGHT: float = 60.0
 ## 床を探すとき、どこまで下を調べるか（ピクセル）
 const REWARD_FLOOR_SEARCH_DEPTH: float = 2000.0
-## 床だけに当たる当たり判定のマスク（レイヤー 1。すり抜け床は含めない）
-const REWARD_FLOOR_MASK: int = 1
+## 床だけに当たる当たり判定のマスク（すり抜け床は含めない）
+const REWARD_FLOOR_MASK: int = CollisionLayers.SOLID
 ## スキルアイテムを部屋の端からどれだけ離すか（ピクセル）
 const REWARD_EDGE_MARGIN: float = 80.0
 ## スキルアイテムを出口からどれだけ離すか（ピクセル）。取ろうとしてうっかり出口に入らないように
