@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://sn0fhaqtjxgs"]
 
 [ext_resource type="Script" uid="uid://bemg4ee44uirh" path="res://enemy.gd" id="1_s7bn3"]
-[ext_resource type="Texture2D" uid="uid://b0swm64ag26q0" path="res://Assets/Characters/enemy_soldier.png" id="2_soldier"]
+[ext_resource type="Texture2D" uid="uid://dk2pswx1vehgh" path="res://Assets/Characters/enemy_soldier_256x256.png" id="2_soldier"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_clr3s"]
 size = Vector2(52, 156)
@@ -11,9 +11,10 @@ collision_mask = 3
 script = ExtResource("1_s7bn3")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1578279594]
-position = Vector2(0, -80)
+position = Vector2(0, -112)
 texture = ExtResource("2_soldier")
 hframes = 6
+vframes = 6
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1302054523]
 position = Vector2(0, -62)
