@@ -18,6 +18,14 @@ position = Vector2(0, -1152)
 texture = ExtResource("1_rkd0a")
 centered = false
 
+[node name="Reflection" type="Sprite2D" parent="Far"]
+self_modulate = Color(0.338, 0.338, 0.368, 1)
+texture = ExtResource("1_rkd0a")
+centered = false
+flip_v = true
+region_enabled = true
+region_rect = Rect2(0, 752, 1920, 400)
+
 [node name="Mid" type="Parallax2D" parent="." unique_id=996170395]
 scroll_scale = Vector2(0.35, 1)
 repeat_size = Vector2(1920, 0)
@@ -29,6 +37,14 @@ position = Vector2(0, -1152)
 texture = ExtResource("2_4lrcs")
 centered = false
 
+[node name="Reflection" type="Sprite2D" parent="Mid"]
+self_modulate = Color(0.383, 0.383, 0.413, 1)
+texture = ExtResource("2_4lrcs")
+centered = false
+flip_v = true
+region_enabled = true
+region_rect = Rect2(0, 752, 1920, 400)
+
 [node name="Near" type="Parallax2D" parent="." unique_id=1873842823]
 scroll_scale = Vector2(0.65, 1)
 repeat_size = Vector2(1920, 0)
@@ -38,3 +54,11 @@ repeat_times = 3
 position = Vector2(0, -1152)
 texture = ExtResource("3_lsrcd")
 centered = false
+
+[node name="Reflection" type="Sprite2D" parent="Near"]
+self_modulate = Color(0.45, 0.45, 0.480, 1)
+texture = ExtResource("3_lsrcd")
+centered = false
+flip_v = true
+region_enabled = true
+region_rect = Rect2(0, 752, 1920, 400)

@@ -41,7 +41,6 @@ var last_defeated_position: Vector2
 @onready var player_start: Marker2D = $PlayerStart
 @onready var enemy_spawns: Node2D = $EnemySpawns
 @onready var exits: Node2D = $Exits
-@onready var tiles: TileMapLayer = $Tiles
 
 
 func _ready() -> void:
@@ -88,12 +87,14 @@ func get_exit_positions() -> Array[Vector2]:
 	return result
 
 
-## カメラが映してよい範囲（タイルを塗ってある範囲。ワールド座標）
+## カメラが映してよい範囲（ワールド座標）。部屋の全部の地形（[Terrain]）の形を合わせた範囲
 func get_camera_limits() -> Rect2:
-	var used := tiles.get_used_rect()
-	var tile_size := Vector2(tiles.tile_set.tile_size)
-	var top_left := tiles.to_global(Vector2(used.position) * tile_size)
-	return Rect2(top_left, Vector2(used.size) * tile_size)
+	var limits := Rect2()
+	for node in find_children("*", "Polygon2D"):
+		if node is Terrain:
+			var bounds: Rect2 = node.get_global_bounds()
+			limits = limits.merge(bounds) if limits.has_area() else bounds
+	return limits
 
 
 func has_player_reached_wave(wave: Node) -> bool:
