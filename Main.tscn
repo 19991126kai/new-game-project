@@ -7,22 +7,12 @@
 process_mode = 3
 script = ExtResource("1_r0du0")
 
-[node name="World" type="Node2D" parent="."]
+[node name="World" type="Node2D" parent="." unique_id=16685003]
 process_mode = 1
 
 [node name="Player" parent="World" unique_id=412627241 instance=ExtResource("1_glv2v")]
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=2096949353]
-
-[node name="HPBar" type="ProgressBar" parent="HUD" unique_id=898520815]
-modulate = Color(7.123351e-06, 0.80014044, 0.21526656, 1)
-offset_left = 33.0
-offset_top = 33.0
-offset_right = 367.0
-offset_bottom = 67.0
-max_value = 5.0
-value = 5.0
-show_percentage = false
 
 [node name="KillLabel" type="Label" parent="HUD" unique_id=846894700]
 offset_left = 33.0
@@ -50,34 +40,3 @@ offset_bottom = 467.0
 size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 27
 text = "R キー / Start ボタンでリトライ"
-
-[node name="LevelUpPanel" type="PanelContainer" parent="HUD" unique_id=585712329]
-visible = false
-anchors_preset = 14
-anchor_top = 0.5
-anchor_right = 1.0
-anchor_bottom = 0.5
-offset_top = -64.0
-offset_bottom = 64.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="VBoxContainer" type="VBoxContainer" parent="HUD/LevelUpPanel" unique_id=1610550304]
-layout_mode = 2
-
-[node name="TitleLabel" type="Label" parent="HUD/LevelUpPanel/VBoxContainer" unique_id=1756161442]
-layout_mode = 2
-text = "LEVEL　UP!"
-horizontal_alignment = 1
-
-[node name="UpgradeButton1" type="Button" parent="HUD/LevelUpPanel/VBoxContainer" unique_id=1332054642]
-layout_mode = 2
-text = "攻撃強化"
-
-[node name="UpgradeButton2" type="Button" parent="HUD/LevelUpPanel/VBoxContainer" unique_id=958379813]
-layout_mode = 2
-text = "耐久強化"
-
-[node name="UpgradeButton3" type="Button" parent="HUD/LevelUpPanel/VBoxContainer" unique_id=576330978]
-layout_mode = 2
-text = "機動強化"
