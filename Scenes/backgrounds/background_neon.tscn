@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://Assets/Backgrounds/bg_neon_far.png" id="1_b87nx"]
-[ext_resource type="Texture2D" path="res://Assets/Backgrounds/bg_neon_mid.png" id="2_281os"]
-[ext_resource type="Texture2D" path="res://Assets/Backgrounds/bg_neon_near.png" id="3_t7pwo"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/bg_city_far.png" id="1_b87nx"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/bg_city_mid.png" id="2_281os"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/bg_city_near.png" id="3_t7pwo"]
 
 [node name="Background" type="Node2D" unique_id=1824328963]
 z_index = -10
@@ -18,6 +18,14 @@ position = Vector2(0, -1152)
 texture = ExtResource("1_b87nx")
 centered = false
 
+[node name="Reflection" type="Sprite2D" parent="Far"]
+self_modulate = Color(0.338, 0.338, 0.368, 1)
+texture = ExtResource("1_b87nx")
+centered = false
+flip_v = true
+region_enabled = true
+region_rect = Rect2(0, 752, 1920, 400)
+
 [node name="Mid" type="Parallax2D" parent="." unique_id=636354672]
 scroll_scale = Vector2(0.35, 1)
 repeat_size = Vector2(1920, 0)
@@ -29,6 +37,14 @@ position = Vector2(0, -1152)
 texture = ExtResource("2_281os")
 centered = false
 
+[node name="Reflection" type="Sprite2D" parent="Mid"]
+self_modulate = Color(0.383, 0.383, 0.413, 1)
+texture = ExtResource("2_281os")
+centered = false
+flip_v = true
+region_enabled = true
+region_rect = Rect2(0, 752, 1920, 400)
+
 [node name="Near" type="Parallax2D" parent="." unique_id=1602568742]
 scroll_scale = Vector2(0.65, 1)
 repeat_size = Vector2(1920, 0)
@@ -38,3 +54,11 @@ repeat_times = 3
 position = Vector2(0, -1152)
 texture = ExtResource("3_t7pwo")
 centered = false
+
+[node name="Reflection" type="Sprite2D" parent="Near"]
+self_modulate = Color(0.45, 0.45, 0.480, 1)
+texture = ExtResource("3_t7pwo")
+centered = false
+flip_v = true
+region_enabled = true
+region_rect = Rect2(0, 752, 1920, 400)
