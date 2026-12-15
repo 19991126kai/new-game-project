@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b0swm64ag26q0"
-path="res://.godot/imported/enemy_soldier.png-0647c9ee7d87116be1f0d9fecf7956de.ctex"
+uid="uid://dk2pswx1vehgh"
+path="res://.godot/imported/enemy_soldier_256x256.png-0c93f8572b00413153a99c8c96c9a9b2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/Characters/enemy_soldier.png"
-dest_files=["res://.godot/imported/enemy_soldier.png-0647c9ee7d87116be1f0d9fecf7956de.ctex"]
+source_file="res://Assets/Characters/enemy_soldier_256x256.png"
+dest_files=["res://.godot/imported/enemy_soldier_256x256.png-0c93f8572b00413153a99c8c96c9a9b2.ctex"]
 
 [params]
 

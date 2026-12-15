@@ -49,7 +49,7 @@ var body_collision_layer: int = 0
 
 # 撃破演出
 
-## 撃破してから敵のノードを消すまでの時間（秒）。ヒットストップの待ちが終わるまでは残しておく
+## やられの絵を出し終えて割ってから、敵のノードを消すまでの時間（秒）。ヒットストップの待ちが終わるまでは残しておく
 const DEATH_DURATION: float = 0.25
 var is_dying: bool = false
 
@@ -88,16 +88,27 @@ const HIT_EFFECT_SCENE: PackedScene = preload("res://Scenes/HitEffect.tscn")
 
 var hitstop_active: bool = false
 
-# アニメーション（enemy_soldier.png のコマ番号）
+# アニメーション（enemy_soldier_256x256.png。1 行に 1 つの動きを、Docs/art_guidelines.md の「敵の画像」の順に並べてある）
 
-const FRAME_IDLE: int = 0
-const FRAME_WALK_FIRST: int = 1
-const WALK_FRAME_COUNT: int = 4
-const FRAME_WINDUP: int = 5
-## 通常の速さで歩くときの、歩く絵の切り替えの速さ（コマ/秒）
-const WALK_FPS: float = 8.0
+## 動きの種類。値は絵の行の番号
+enum Anim { IDLE, MOVE, WINDUP, ATTACK, HIT, DEATH }
+## 動きごとのコマ数
+const ANIM_FRAME_COUNT := { Anim.IDLE: 4, Anim.MOVE: 6, Anim.WINDUP: 3, Anim.ATTACK: 4, Anim.HIT: 2, Anim.DEATH: 6 }
+## 待機の絵の切り替えの速さ（コマ/秒）
+const IDLE_FPS: float = 6.0
+## 通常の速さで歩くときの、歩く絵の切り替えの速さ（コマ/秒）。足が地面を滑って見えない速さにしてある
+const WALK_FPS: float = 10.0
+## 攻撃・被弾・やられの絵の切り替えの速さ（コマ/秒）
+const ACTION_FPS: float = 12.0
+## 攻撃の絵を出している時間（秒）。この間はその場で止まる（振り終わりの隙）
+const ATTACK_ANIM_DURATION: float = 4.0 / ACTION_FPS
+## 被弾の絵を出している時間（秒）
+const HIT_ANIM_DURATION: float = 2.0 / ACTION_FPS
 
+var idle_time: float = 0.0
 var walk_time: float = 0.0
+var attack_anim_time: float = 0.0
+var hit_anim_time: float = 0.0
 
 # ノックバック
 
@@ -167,6 +178,8 @@ func _physics_process(delta: float) -> void:
 	# クールダウン
 	attack_cooldown_time = maxf(attack_cooldown_time - delta, 0.0)
 	hit_flash_time = maxf(hit_flash_time - delta, 0.0)
+	attack_anim_time = maxf(attack_anim_time - delta, 0.0)
+	hit_anim_time = maxf(hit_anim_time - delta, 0.0)
 
 	# ノックバック中
 
@@ -220,6 +233,11 @@ func _physics_process(delta: float) -> void:
 			is_preparing_attack = false
 			attack_active_time = ATTACK_ACTIVE_DURATION
 			attack_hit_done = false
+			attack_anim_time = ATTACK_ANIM_DURATION
+
+	# 振り終わり：攻撃の絵が終わるまでその場で止まる
+	elif attack_anim_time > 0.0:
+		velocity.x = 0
 
 	# 刃が届く位置にプレイヤーがいたら、止まって溜めを始める
 	elif is_player_in_attack_box():
@@ -247,17 +265,33 @@ func _physics_process(delta: float) -> void:
 # アニメーション
 
 func update_animation(delta: float) -> void:
-	if is_preparing_attack:
-		enemy_sprite.frame = FRAME_WINDUP
-		walk_time = 0.0
+	if hit_anim_time > 0.0 or knockback_time > 0.0:
+		# 被弾：1 コマ目でのけぞり、2 コマ目で戻りかけたまま、ノックバックが終わるまで待つ
+		var hit_step := int((HIT_ANIM_DURATION - hit_anim_time) * ACTION_FPS)
+		show_frame(Anim.HIT, hit_step)
+	elif attack_anim_time > 0.0:
+		show_frame(Anim.ATTACK, int((ATTACK_ANIM_DURATION - attack_anim_time) * ACTION_FPS))
+	elif is_preparing_attack:
+		# 溜めの長さに合わせて 3 コマを進め、最後のコマで振り下ろしを待つ
+		var progress: float = 1.0 - attack_windup_time / ATTACK_WINDUP[rank]
+		show_frame(Anim.WINDUP, int(progress * ANIM_FRAME_COUNT[Anim.WINDUP]))
 	elif absf(velocity.x) > 1.0 and is_on_floor():
 		# 足が滑って見えないよう、歩く速さに合わせて絵の切り替えも速くする
 		walk_time += delta * SPEED[rank] / SPEED[Rank.NORMAL]
-		var step := int(walk_time * WALK_FPS) % WALK_FRAME_COUNT
-		enemy_sprite.frame = FRAME_WALK_FIRST + step
+		show_frame(Anim.MOVE, int(walk_time * WALK_FPS) % ANIM_FRAME_COUNT[Anim.MOVE])
+		return
 	else:
-		enemy_sprite.frame = FRAME_IDLE
+		idle_time += delta
+		show_frame(Anim.IDLE, int(idle_time * IDLE_FPS) % ANIM_FRAME_COUNT[Anim.IDLE])
 		walk_time = 0.0
+		return
+	walk_time = 0.0
+
+
+## [param anim] の [param step] コマ目を出す。コマ数を超えたら最後のコマで止める
+func show_frame(anim: Anim, step: int) -> void:
+	var last: int = ANIM_FRAME_COUNT[anim] - 1
+	enemy_sprite.frame = anim * enemy_sprite.hframes + clampi(step, 0, last)
 
 # 色の管理
 
@@ -283,7 +317,9 @@ func take_damage(damage: int, is_critical: bool = false) -> void:
 		die()
 	else:
 		hit_flash_time = HIT_FLASH_DURATION
+		hit_anim_time = HIT_ANIM_DURATION
 		update_sprite_color()
+		update_animation(0.0)
 
 # ノックバック開始
 
@@ -305,6 +341,7 @@ func apply_knockback(source_position: Vector2, strength: float, duration: float)
 	is_preparing_attack = false
 	attack_windup_time = 0.0
 	attack_active_time = 0.0
+	attack_anim_time = 0.0
 
 # ヒットストップ
 
@@ -344,9 +381,15 @@ func die() -> void:
 
 	hp_bar.visible = false
 
-	# 今のコマを割って飛び散らせ、敵の絵は隠す
-	var shatter := ShatterEffect.new()
+	# やられの絵を最後まで出してから、そのコマを割って飛び散らせ、敵の絵は隠す。
+	# クリア表示で World が一時停止しても止まらないよう、タイマーは一時停止中も進むもの（create_timer の既定）を使う
 	enemy_sprite.modulate = original_color
+	for step in ANIM_FRAME_COUNT[Anim.DEATH]:
+		show_frame(Anim.DEATH, step)
+		await get_tree().create_timer(1.0 / ACTION_FPS).timeout
+		if not is_inside_tree():
+			return
+	var shatter := ShatterEffect.new()
 	shatter.setup(enemy_sprite)
 	if rank == Rank.BOSS:
 		# クリア表示で World が一時停止しても、仮ボスの撃破演出は再生する
