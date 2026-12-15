@@ -278,12 +278,12 @@ centered = false
 flip_h = true
 
 [node name="Crate5" type="Sprite2D" parent="Decor"]
-position = Vector2(8000, -92)
+position = Vector2(7380, -92)
 texture = ExtResource("n_crate")
 centered = false
 
 [node name="Crate6" type="Sprite2D" parent="Decor"]
-position = Vector2(8120, -92)
+position = Vector2(7500, -92)
 texture = ExtResource("n_crate")
 centered = false
 flip_h = true
@@ -475,5 +475,9 @@ position = Vector2(8212, -40)
 
 [node name="Exits" type="Node2D" parent="." unique_id=2036151063]
 
-[node name="ExitRight" parent="Exits" unique_id=2008618592 instance=ExtResource("2_exit")]
-position = Vector2(8432, 0)
+[node name="ExitNormal" parent="Exits" unique_id=2008618592 instance=ExtResource("2_exit")]
+position = Vector2(8120, 0)
+
+[node name="ExitHard" parent="Exits" instance=ExtResource("2_exit")]
+position = Vector2(8390, 0)
+is_hard_route = true

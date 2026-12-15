@@ -1,9 +1,21 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Scenes/rooms/room_exit.gd" id="1_exit"]
+[ext_resource type="Texture2D" path="res://Assets/Props/warp/warp_pad.png" id="2_pad"]
+[ext_resource type="Texture2D" path="res://Assets/Props/warp/warp_pad_glow.png" id="3_pad_glow"]
+[ext_resource type="Texture2D" path="res://Assets/Props/warp/warp_beam.png" id="4_beam"]
+[ext_resource type="Texture2D" path="res://Assets/Props/warp/warp_ring.png" id="5_ring"]
+[ext_resource type="Texture2D" path="res://Assets/Props/dust_mote.png" id="6_spark"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_exit"]
-size = Vector2(60, 160)
+size = Vector2(100, 160)
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="Gradient_spark"]
+offsets = PackedFloat32Array(0, 0.2, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0)
 
 [node name="RoomExit" type="Area2D"]
 script = ExtResource("1_exit")
@@ -12,12 +24,51 @@ script = ExtResource("1_exit")
 position = Vector2(0, -80)
 shape = SubResource("RectangleShape2D_exit")
 
-[node name="Visual" type="Polygon2D" parent="."]
-polygon = PackedVector2Array(-30, -160, 30, -160, 30, 0, -30, 0)
+[node name="Beam" type="Sprite2D" parent="."]
+material = SubResource("CanvasItemMaterial_add")
+position = Vector2(0, -180)
+texture = ExtResource("4_beam")
+
+[node name="Pad" type="Sprite2D" parent="."]
+position = Vector2(0, -18)
+texture = ExtResource("2_pad")
+
+[node name="PadGlow" type="Sprite2D" parent="."]
+material = SubResource("CanvasItemMaterial_add")
+position = Vector2(0, -18)
+texture = ExtResource("3_pad_glow")
+
+[node name="Ring1" type="Sprite2D" parent="."]
+material = SubResource("CanvasItemMaterial_add")
+position = Vector2(0, -40)
+texture = ExtResource("5_ring")
+
+[node name="Ring2" type="Sprite2D" parent="."]
+material = SubResource("CanvasItemMaterial_add")
+position = Vector2(0, -40)
+texture = ExtResource("5_ring")
+
+[node name="Sparks" type="CPUParticles2D" parent="."]
+material = SubResource("CanvasItemMaterial_add")
+position = Vector2(0, -30)
+emitting = false
+amount = 24
+lifetime = 1.6
+texture = ExtResource("6_spark")
+emission_shape = 3
+emission_rect_extents = Vector2(40, 4)
+direction = Vector2(0, -1)
+spread = 8.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 90.0
+initial_velocity_max = 170.0
+scale_amount_min = 0.2
+scale_amount_max = 0.45
+color_ramp = SubResource("Gradient_spark")
 
 [node name="RouteLabel" type="Label" parent="."]
-offset_left = -60.0
-offset_top = -190.0
-offset_right = 60.0
-offset_bottom = -165.0
+offset_left = -80.0
+offset_top = -372.0
+offset_right = 80.0
+offset_bottom = -347.0
 horizontal_alignment = 1

@@ -239,16 +239,6 @@ side_edge_texture = ExtResource("t_edge_side")
 edge_width = 64.0
 one_way = true
 
-[node name="Platform10" type="Polygon2D" parent="Terrain"]
-texture_repeat = 2
-texture = ExtResource("t_fill")
-polygon = PackedVector2Array(7900, -112, 8060, -112, 8052, -94, 8020, -78, 7940, -78, 7908, -94)
-script = ExtResource("t_script")
-top_edge_texture = ExtResource("t_edge_top")
-side_edge_texture = ExtResource("t_edge_side")
-edge_width = 64.0
-one_way = true
-
 [node name="Decor" type="Node2D" parent="."]
 z_index = -1
 
@@ -290,7 +280,7 @@ texture = ExtResource("f_drone")
 centered = false
 
 [node name="Container2" type="Sprite2D" parent="Decor"]
-position = Vector2(7560, -134.923)
+position = Vector2(4950, -146)
 texture = ExtResource("f_container")
 centered = false
 flip_h = true
@@ -479,9 +469,9 @@ position = Vector2(8312, -132)
 
 [node name="Exits" type="Node2D" parent="." unique_id=684414875]
 
-[node name="ExitLeft" parent="Exits" unique_id=1560993015 instance=ExtResource("2_exit")]
-position = Vector2(80, 0)
+[node name="ExitNormal" parent="Exits" unique_id=1560993015 instance=ExtResource("2_exit")]
+position = Vector2(8020, 0)
 
 [node name="ExitHard" parent="Exits" unique_id=1294043185 instance=ExtResource("2_exit")]
-position = Vector2(8432, -97)
+position = Vector2(8400, -96)
 is_hard_route = true
