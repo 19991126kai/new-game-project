@@ -41,6 +41,13 @@ const REWARD_EDGE_MARGIN: float = 80.0
 ## スキルアイテムを出口からどれだけ離すか（ピクセル）。取ろうとしてうっかり出口に入らないように
 const REWARD_EXIT_CLEARANCE: float = 140.0
 
+# HUD
+
+## HP バーの左上の位置（画面のピクセル）
+const HP_GAUGE_POSITION := Vector2(33, 33)
+## HP バーの大きさ（画面のピクセル）。高さはこのまま使い、長さは HPGauge が最大 HP から決める
+const HP_GAUGE_SIZE := Vector2(334, 34)
+
 # 浮かぶ文字（ダメージの数字、スキル取得など）
 
 ## 浮かぶ文字を出す画面の層。HUD と同じ高さ
@@ -103,13 +110,10 @@ var fade_rect: ColorRect
 @onready var world: Node2D = $World
 @onready var player: Player = $World/Player
 @onready var camera: Camera2D = $World/Player/Camera2D
-## もう使っていない（前の HP バー）。HP は hp_gauge で出す。Godot エディタで Main.tscn から消すまで隠しておく
-@onready var hp_bar: ProgressBar = $HUD/HPBar
+@onready var hud: CanvasLayer = $HUD
 @onready var kill_label: Label = $HUD/KillLabel
 @onready var result_label: Label = $HUD/GameOverLabel
 @onready var retry_label: Label = $HUD/RetryLabel
-## もう使っていない（レベルアップの選択画面）。Godot エディタで Main.tscn から消すまで隠しておく
-@onready var level_up_panel: PanelContainer = $HUD/LevelUpPanel
 
 
 func _ready() -> void:
@@ -122,7 +126,6 @@ func _ready() -> void:
 
 	result_label.visible = false
 	retry_label.visible = false
-	level_up_panel.visible = false
 
 	create_popup_layer()
 	create_fade_rect()
@@ -330,14 +333,15 @@ func _on_reward_item_picked(item: SkillItem) -> void:
 
 # HP
 
-## 枠つきの HP バーを、前の HP バーと同じ場所・同じ高さで作る（長さは HPGauge が決める）
+## 枠つきの HP バーを HUD の左上に作る（長さは HPGauge が決める）
 func create_hp_gauge() -> void:
-	hp_bar.visible = false
 	hp_gauge = HPGauge.new()
 	hp_gauge.name = "HPGauge"
-	hp_gauge.position = hp_bar.position
-	hp_gauge.size = hp_bar.size
-	hp_bar.add_sibling(hp_gauge)
+	hp_gauge.position = HP_GAUGE_POSITION
+	hp_gauge.size = HP_GAUGE_SIZE
+	hud.add_child(hp_gauge)
+	# ほかの HUD の文字より奥に描く
+	hud.move_child(hp_gauge, 0)
 
 
 func _on_player_hp_changed(hp: int, max_hp: int) -> void:
