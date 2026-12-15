@@ -1,6 +1,6 @@
 extends Node2D
 ## ゲーム全体の進行役。
-## 部屋の入れ替えと暗転、HUD、経験値とレベルアップ、クリア報酬のスキルアイテム、浮かぶ文字（ダメージなど）、プレイ結果とリトライを担当する。
+## 部屋の入れ替えと暗転、HUD、クリア報酬のスキルアイテム、浮かぶ文字（ダメージなど）、プレイ結果とリトライを担当する。
 ## 一時停止は Godot の一時停止機能（get_tree().paused）を使う。
 ## World（プレイヤー・部屋・弾）は一時停止で止まり、Main と HUD は止まらない。
 
@@ -22,15 +22,6 @@ const FADE_DURATION: float = 0.25
 ## 暗転用の黒い画面を出すレイヤー。HUD より手前にする
 const FADE_LAYER: int = 10
 
-# 経験値
-
-## 敵 1 体で得られる経験値
-const EXP_PER_KILL: int = 10
-## レベルアップに必要な経験値
-const EXP_TO_LEVEL_UP: int = 100
-## レベルが 1 上がるたびに自動で入る能力アップ（最大 HP +100）。止まらずにそのまま続く
-const LEVEL_UP_BONUS: Skill = preload("res://skills/level_up_bonus.tres")
-
 # クリア報酬
 
 ## スキルのデータ（.tres）を置くフォルダ。ここにあるスキルが全部、クリア報酬の候補になる
@@ -50,14 +41,7 @@ const REWARD_EDGE_MARGIN: float = 80.0
 ## スキルアイテムを出口からどれだけ離すか（ピクセル）。取ろうとしてうっかり出口に入らないように
 const REWARD_EXIT_CLEARANCE: float = 140.0
 
-# HUD
-
-## 経験値表示の文字の大きさ
-const EXP_LABEL_FONT_SIZE: int = 30
-## 経験値表示を、撃破数の表示からどれだけ下にずらすか
-const EXP_LABEL_OFFSET := Vector2(0, 50)
-
-# 浮かぶ文字（ダメージの数字、レベルアップなど）
+# 浮かぶ文字（ダメージの数字、スキル取得など）
 
 ## 浮かぶ文字を出す画面の層。HUD と同じ高さ
 const POPUP_LAYER: int = 1
@@ -86,12 +70,11 @@ const PLAYER_DAMAGE_RISE: float = -67.0
 const PLAYER_DAMAGE_OFFSET := Vector2(0, -252)
 ## プレイヤーの頭の上の位置（足元から。ワールドのピクセル）。絵は当たり判定より背が高いので、絵の頭に合わせる
 const PLAYER_HEAD_OFFSET := Vector2(0, -185)
-## レベルアップの文字の色と大きさ
-const LEVEL_UP_COLOR := Color(1.0, 0.85, 0.2)
-const LEVEL_UP_FONT_SIZE: int = 50
+## 見出し（スキル名など）の文字の大きさ
+const HEADLINE_FONT_SIZE: int = 50
 ## スキルを取ったときの文字の色
 const SKILL_GOT_COLOR := Color(0.45, 0.9, 1.0)
-## 見出し（LEVEL UP! やスキル名）と説明を出している時間（秒）。説明を読めるように長めにする
+## 見出し（スキル名など）と説明を出している時間（秒）。説明を読めるように長めにする
 const HEADLINE_DURATION: float = 2.0
 ## 見出しの下に出す説明の文字の大きさと、見出しからの間（画面のピクセル）
 const POPUP_DETAIL_FONT_SIZE: int = 30
@@ -108,15 +91,11 @@ var is_changing_room: bool = false
 var completed_combat_rooms: int = 0
 
 var kill_count: int = 0
-var player_level: int = 1
-var current_exp: int = 0
-var exp_to_next_level: int = EXP_TO_LEVEL_UP
 
 var skill_pool: Array[Skill] = []
 var reward_items: Array[SkillItem] = []
 var is_run_over: bool = false
 
-var exp_label: Label
 var hp_gauge: HPGauge
 var popup_layer: CanvasLayer
 var fade_rect: ColorRect
@@ -145,10 +124,8 @@ func _ready() -> void:
 	retry_label.visible = false
 	level_up_panel.visible = false
 
-	create_exp_label()
 	create_popup_layer()
 	create_fade_rect()
-	update_exp_label()
 
 	if debug_start_in_boss_room and OS.is_debug_build():
 		completed_combat_rooms = COMBAT_ROOMS_BEFORE_BOSS
@@ -263,40 +240,13 @@ func _on_room_exit_entered(exit: RoomExit) -> void:
 	change_room(exit.is_hard_route)
 
 
-# 撃破数と経験値
+# 撃破数
 
 func on_enemy_defeated(_position: Vector2, is_boss_room: bool) -> void:
 	kill_count += 1
 	update_kill_label()
 	if is_boss_room:
 		show_run_result("GAME CLEAR")
-		return
-	gain_exp(EXP_PER_KILL)
-
-
-func gain_exp(amount: int) -> void:
-	if is_run_over:
-		return
-
-	current_exp += amount
-	var levels_gained := 0
-	while current_exp >= exp_to_next_level:
-		current_exp -= exp_to_next_level
-		player_level += 1
-		levels_gained += 1
-		player.add_skill(LEVEL_UP_BONUS)
-
-	update_exp_label()
-	if levels_gained > 0:
-		show_level_up(levels_gained)
-
-
-func create_exp_label() -> void:
-	exp_label = Label.new()
-	exp_label.name = "ExpLabel"
-	kill_label.add_sibling(exp_label)
-	exp_label.position = kill_label.position + EXP_LABEL_OFFSET
-	exp_label.add_theme_font_size_override("font_size", EXP_LABEL_FONT_SIZE)
 
 
 func update_kill_label() -> void:
@@ -304,10 +254,6 @@ func update_kill_label() -> void:
 	if completed_combat_rooms < COMBAT_ROOMS_BEFORE_BOSS:
 		encounter_text = "戦闘部屋 %d / %d" % [completed_combat_rooms + 1, COMBAT_ROOMS_BEFORE_BOSS]
 	kill_label.text = "%s   撃破数：%d" % [encounter_text, kill_count]
-
-
-func update_exp_label() -> void:
-	exp_label.text = "LV.%d  EXP: %d / %d" % [player_level, current_exp, exp_to_next_level]
 
 
 # クリア報酬
@@ -418,19 +364,12 @@ func show_popup(text: String, color: Color, font_size: int, at: Vector2,
 	popup_layer.add_child(popup)
 
 
-## プレイヤーの頭の上に、見出しとその下の説明を [constant HEADLINE_DURATION] 秒出す（レベルアップ、スキル取得など）
+## プレイヤーの頭の上に、見出しとその下の説明を [constant HEADLINE_DURATION] 秒出す（スキル取得など）
 func show_headline(headline: String, detail: String, color: Color) -> void:
-	show_popup(headline, color, LEVEL_UP_FONT_SIZE, PLAYER_HEAD_OFFSET, player, Vector2.ZERO, HEADLINE_DURATION)
+	show_popup(headline, color, HEADLINE_FONT_SIZE, PLAYER_HEAD_OFFSET, player, Vector2.ZERO, HEADLINE_DURATION)
 	# 説明は見出しのすぐ下。文字の下の端を見出しの下の端より、説明 1 行分下げる
 	var detail_offset := Vector2(0, POPUP_DETAIL_FONT_SIZE + POPUP_DETAIL_GAP)
 	show_popup(detail, Color.WHITE, POPUP_DETAIL_FONT_SIZE, PLAYER_HEAD_OFFSET, player, detail_offset, HEADLINE_DURATION)
-
-
-func show_level_up(levels_gained: int) -> void:
-	var detail := LEVEL_UP_BONUS.description
-	if levels_gained > 1:
-		detail += " ×%d" % levels_gained
-	show_headline("LEVEL UP!  LV.%d" % player_level, detail, LEVEL_UP_COLOR)
 
 
 ## 部屋を入れ替えるとき、前の部屋の位置に出ていた文字を消す

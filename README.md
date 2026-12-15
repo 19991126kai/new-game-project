@@ -39,13 +39,12 @@ git clone https://github.com/19991126kai/new-game-project.git
 | リトライ（ゲームオーバー時） | R | Start |
 
 コントローラーのボタン名は Xbox 配置です（PlayStation なら A=×、B=○、X=□、Y=△、RB=R1、Start=OPTIONS）。
-レベルアップ画面の強化は、十字キーで選んで A で決定します。
 
 ## フォルダ構成
 
 ```
 project.godot        プロジェクト設定（入力割り当てもここ）
-Main.tscn / main.gd  メインシーン。敵の出現、HUD、レベルアップ、ゲームオーバー
+Main.tscn / main.gd  メインシーン。部屋の入れ替え、HUD、クリア報酬、ゲームオーバー
 Player.tscn / player.gd  プレイヤー。移動、ダッシュ、近接攻撃、射撃
 Enemy.tscn / enemy.gd    敵。HP、プレイヤー追跡、撃破演出
 CameraShake.gd       カメラの揺れ
