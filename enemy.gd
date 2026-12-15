@@ -37,6 +37,14 @@ const SPEED := { Rank.NORMAL: 100.0, Rank.MID_BOSS: 100.0, Rank.BOSS: 280.0 }
 const GRAVITY: float = 980.0
 ## 段階ごとの、プレイヤーを見つけて追いかけ始める横の距離（ピクセル）。仮ボスは部屋のどこにいても追ってくる
 const DETECTION_RANGE := { Rank.NORMAL: 250.0, Rank.MID_BOSS: 250.0, Rank.BOSS: 3000.0 }
+## プレイヤーとの横の距離がこれ以下なら、向きを変えず、追いかけもしない（ピクセル）。真上・真下で向きが切り替わり続けないように
+const FACING_DEAD_ZONE: float = 16.0
+## プレイヤーやほかの敵とこの横の距離より近いと、押し離される（ピクセル）。体の幅くらい
+const SEPARATION_DISTANCE: float = 52.0
+## 押し離される速さの最大（ピクセル/秒）。ぴったり重なったときにこの速さになり、離れるほど弱くなる
+const SEPARATION_SPEED: float = 90.0
+## 縦の距離がこれより離れている相手（足場の上と下など）からは押されない（ピクセル）
+const SEPARATION_HEIGHT: float = 60.0
 
 var player: CharacterBody2D
 
@@ -126,6 +134,10 @@ func configure(new_rank: Rank) -> void:
 
 func _ready() -> void:
 	add_to_group("enemies")
+	# プレイヤーともほかの敵とも体でぶつからない（すり抜ける。頭に乗らない）。地形にだけ当たる。
+	# プレイヤーやほかの敵と重なったときは、SoftPush で左右に少しずつ押し離す
+	collision_layer = CollisionLayers.ENEMY
+	collision_mask = CollisionLayers.SOLID | CollisionLayers.ONE_WAY
 
 	player = get_tree().get_first_node_in_group("player")
 
@@ -249,14 +261,27 @@ func _physics_process(delta: float) -> void:
 	# プレイヤーを追跡
 
 	elif distance <= DETECTION_RANGE[rank]:
-		var direction := signf(player.global_position.x - global_position.x)
-		velocity.x = direction * SPEED[rank]
+		# 真上や真下にいるときは追わない（左右が細かく入れ替わって、行ったり来たりしないように）
+		if distance > FACING_DEAD_ZONE:
+			velocity.x = signf(player.global_position.x - global_position.x) * SPEED[rank]
+		else:
+			velocity.x = 0
 
 	else:
 		velocity.x = 0
 
-	# 絵は右向きに描いてあるので、プレイヤーが左にいれば反転する
-	enemy_sprite.flip_h = player.global_position.x < global_position.x
+	# プレイヤーやほかの敵と重なっていたら、左右に少しずつ押し離す。
+	# 押される向きが進む向きと逆なら（前に仲間やプレイヤーがいる）、進むのをやめて押されるほうに従う。順番待ちのように並ぶ
+	var others := get_tree().get_nodes_in_group("enemies") + get_tree().get_nodes_in_group("player")
+	var push := SoftPush.get_speed(self, others, SEPARATION_DISTANCE, SEPARATION_HEIGHT, SEPARATION_SPEED)
+	if push != 0.0 and velocity.x != 0.0 and signf(push) != signf(velocity.x):
+		velocity.x = push
+	else:
+		velocity.x += push
+
+	# 絵は右向きに描いてあるので、プレイヤーが左にいれば反転する。真上や真下にいるときは向きを変えない
+	if distance > FACING_DEAD_ZONE:
+		enemy_sprite.flip_h = player.global_position.x < global_position.x
 
 	update_animation(delta)
 	update_sprite_color()

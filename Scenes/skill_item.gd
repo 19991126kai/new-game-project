@@ -49,7 +49,7 @@ var info_layer: CanvasLayer
 func _ready() -> void:
 	add_to_group(GROUP)
 	collision_layer = 0
-	collision_mask = 1
+	collision_mask = CollisionLayers.PLAYER
 	var circle := CircleShape2D.new()
 	circle.radius = PICKUP_RADIUS
 	var shape := CollisionShape2D.new()

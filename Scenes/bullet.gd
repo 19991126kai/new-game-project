@@ -9,9 +9,9 @@ const MAX_DISTANCE = 700.0
 ## 敵を押し返す速さ（ピクセル/秒）と時間（秒）
 const KNOCKBACK_SPEED: float = 250.0
 const KNOCKBACK_DURATION: float = 0.12
-## 弾が当たる衝突レイヤー。1 は地面・壁・キャラ。
-## すり抜け床はレイヤー 2 に分けてあり、ここに含めないので弾は通り抜ける
-const HIT_COLLISION_MASK: int = 1
+## 弾が当たる衝突レイヤー。地面・壁と敵。
+## すり抜け床は含めないので、弾は通り抜ける
+const HIT_COLLISION_MASK: int = CollisionLayers.SOLID | CollisionLayers.ENEMY
 
 ## 撃った本人。自分には当たらないようにする
 var shooter_rid: RID

@@ -33,9 +33,6 @@ extends Polygon2D
 
 ## 辺の外向きの向きがこれより上を向いていたら、上の縁の絵を貼る（-1 が真上）
 const TOP_FACING_LIMIT: float = -0.5
-## 当たり判定のレイヤー。地面は 1、すり抜け床は 2
-const SOLID_LAYER: int = 1
-const ONE_WAY_LAYER: int = 2
 
 var built_polygon := PackedVector2Array()
 var is_rebuild_queued: bool = false
@@ -87,7 +84,7 @@ func rebuild() -> void:
 
 func add_collision(points: PackedVector2Array) -> void:
 	var body := StaticBody2D.new()
-	body.collision_layer = ONE_WAY_LAYER if one_way else SOLID_LAYER
+	body.collision_layer = CollisionLayers.ONE_WAY if one_way else CollisionLayers.SOLID
 	body.collision_mask = 0
 	var shape := CollisionPolygon2D.new()
 	shape.polygon = points
