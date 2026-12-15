@@ -32,8 +32,10 @@ var hp: int = MAX_HP[Rank.NORMAL]
 
 # 移動設定
 
-## 段階ごとの歩く速さ（ピクセル/秒）。仮ボスは俊敏に動く
-const SPEED := { Rank.NORMAL: 100.0, Rank.MID_BOSS: 100.0, Rank.BOSS: 280.0 }
+## 段階ごとの追跡速度（ピクセル/秒）。通常の警備サイボーグは走って追う
+const SPEED := { Rank.NORMAL: 240.0, Rank.MID_BOSS: 100.0, Rank.BOSS: 280.0 }
+## 通常の警備サイボーグが追跡を始めるときの加速度（ピクセル/秒²）
+const ENFORCER_RUN_ACCELERATION: float = 1600.0
 const GRAVITY: float = 980.0
 ## 段階ごとの、プレイヤーを見つけて追いかけ始める横の距離（ピクセル）。仮ボスは部屋のどこにいても追ってくる
 const DETECTION_RANGE := { Rank.NORMAL: 250.0, Rank.MID_BOSS: 250.0, Rank.BOSS: 3000.0 }
@@ -79,6 +81,7 @@ var attack_windup_time: float = 0.0
 var is_preparing_attack: bool = false
 var attack_active_time: float = 0.0
 var attack_hit_done: bool = false
+var facing_left: bool = false
 
 # 被弾・攻撃予告演出
 
@@ -118,6 +121,62 @@ var walk_time: float = 0.0
 var attack_anim_time: float = 0.0
 var hit_anim_time: float = 0.0
 
+# 工場警備サイボーグ（通常の敵）のアニメーション
+
+const ENFORCER_IDLE_RIGHT: Texture2D = preload("res://Assets/Characters/enemy_factory_enforcer_idle_320x256.png")
+const ENFORCER_IDLE_LEFT: Texture2D = preload("res://Assets/Characters/enemy_factory_enforcer_idle_left_320x256.png")
+const ENFORCER_MOVEMENT_RIGHT: Texture2D = preload("res://Assets/Characters/enemy_factory_enforcer_movement_320x256.png")
+const ENFORCER_MOVEMENT_LEFT: Texture2D = preload("res://Assets/Characters/enemy_factory_enforcer_movement_left_320x256.png")
+const ENFORCER_RUN_RIGHT: Texture2D = preload("res://Assets/Characters/enemy_factory_enforcer_run_320x256.png")
+const ENFORCER_RUN_LEFT: Texture2D = preload("res://Assets/Characters/enemy_factory_enforcer_run_left_320x256.png")
+const ENFORCER_APPROACH_RIGHT: Texture2D = preload("res://Assets/Characters/enemy_factory_enforcer_approach_320x256.png")
+const ENFORCER_APPROACH_LEFT: Texture2D = preload("res://Assets/Characters/enemy_factory_enforcer_approach_left_320x256.png")
+const ENFORCER_ATTACK_RIGHT: Texture2D = preload("res://Assets/Characters/enemy_factory_enforcer_attack_320x256.png")
+const ENFORCER_ATTACK_LEFT: Texture2D = preload("res://Assets/Characters/enemy_factory_enforcer_attack_left_320x256.png")
+const ENFORCER_RECOVERY_RIGHT: Texture2D = preload("res://Assets/Characters/enemy_factory_enforcer_recovery_320x256.png")
+const ENFORCER_RECOVERY_LEFT: Texture2D = preload("res://Assets/Characters/enemy_factory_enforcer_recovery_left_320x256.png")
+## 素材を既存の敵の当たり判定に合わせて表示する倍率
+const ENFORCER_SCALE: float = 0.75
+## 攻撃シートは上段が溜め3コマ、下段が打撃4コマ
+const ENFORCER_WINDUP_FRAMES: int = 3
+const ENFORCER_ATTACK_FRAMES: int = 4
+## 待機は移動シートの上段4コマを使う。画像全体は横6コマ
+const ENFORCER_IDLE_FRAMES: int = 4
+const ENFORCER_MOVEMENT_COLUMNS: int = 6
+## 走行シートは横5コマ×縦2段。各段の最後が着地直前のつなぎ
+const ENFORCER_RUN_COLUMNS: int = 5
+const ENFORCER_RUN_FRAMES: int = 10
+## 踏み込んで減速する3コマの長さ（秒）
+const ENFORCER_APPROACH_DURATION: float = 0.2
+const ENFORCER_APPROACH_FRAMES: int = 3
+## 踏み込みで近づくときに残す、プレイヤーとの横の間隔（ワールドのpx）
+const ENFORCER_APPROACH_GAP: float = 46.0
+## 待機中の呼吸のコマ送り（コマ/秒）
+const ENFORCER_IDLE_FPS: float = 5.0
+## 右向きの接地位置と空中の歩幅から決めた、各走行コマの終了位置（素材上のpx）。末尾は先頭コマに戻る
+const ENFORCER_RUN_FRAME_ENDS_RIGHT: Array[float] = [27.0, 74.0, 105.0, 118.0, 136.0, 162.0, 212.0, 248.0, 260.0, 275.0, 278.0]
+## 左向きは専用の絵なので、接地位置を別に測る
+const ENFORCER_RUN_FRAME_ENDS_LEFT: Array[float] = [17.0, 60.0, 100.0, 115.0, 132.0, 154.0, 201.0, 239.0, 251.0, 266.0, 268.0]
+## ごく小さい位置補正で走行へ切り替わらないようにする最低速度（ワールドのpx/秒）
+const ENFORCER_MIN_RUN_SPEED: float = 1.0
+## 予備動作・打撃・立て直しのコマ送り（コマ/秒）
+const ENFORCER_FPS: float = 12.0
+const ENFORCER_ATTACK_DURATION: float = ENFORCER_ATTACK_FRAMES / ENFORCER_FPS
+## 打撃の最後のコマから、ガントレットを引き戻す3コマへつなぐ
+const ENFORCER_RECOVERY_FRAMES: int = 3
+const ENFORCER_RECOVERY_TAIL_DURATION: float = (ENFORCER_RECOVERY_FRAMES - 1) / ENFORCER_FPS
+## 拳が伸びる打撃の2コマ目（先頭は0）
+const ENFORCER_CONTACT_FRAME: int = 1
+## 拳の当たり判定。中心は足元から前方、胸の高さに置く
+const ENFORCER_ATTACK_BOX_SIZE := Vector2(72, 28)
+const ENFORCER_ATTACK_BOX_OFFSET := Vector2(50, -80)
+
+var enforcer_idle_time: float = 0.0
+var enforcer_run_distance: float = 0.0
+var enforcer_approach_time: float = 0.0
+var enforcer_approach_speed: float = 0.0
+var enforcer_recovery_time: float = 0.0
+
 # ノックバック
 
 var knockback_speed: float = 0.0
@@ -145,6 +204,13 @@ func _ready() -> void:
 	hp_bar.max_value = hp
 	hp_bar.value = hp
 
+	if rank == Rank.NORMAL:
+		var body_collision: CollisionShape2D = $CollisionShape2D
+		var body_shape := body_collision.shape as RectangleShape2D
+		var ground_y := body_collision.position.y + body_shape.size.y * 0.5
+		enemy_sprite.scale = Vector2.ONE * ENFORCER_SCALE
+		enemy_sprite.position.y = ground_y - ENFORCER_IDLE_RIGHT.get_height() * ENFORCER_SCALE * 0.5
+
 	enemy_sprite.modulate *= RANK_COLOR[rank]
 	original_color = enemy_sprite.modulate
 
@@ -158,7 +224,8 @@ func warp_in() -> void:
 	collision_layer = 0
 	hp_bar.visible = false
 	if is_instance_valid(player):
-		enemy_sprite.flip_h = player.global_position.x < global_position.x
+		facing_left = player.global_position.x < global_position.x
+	update_animation(0.0)
 
 	var effect := WarpInEffect.new()
 	add_child(effect)
@@ -219,23 +286,43 @@ func _physics_process(delta: float) -> void:
 
 	if not is_instance_valid(player):
 		velocity.x = 0
+		enforcer_approach_time = 0.0
+		enforcer_recovery_time = 0.0
 		update_animation(delta)
 		update_sprite_color()
 		move_and_slide()
 		return
 
-	# プレイヤーとの横の距離
-	var distance := absf(player.global_position.x - global_position.x)
+	# 通常の敵は踏み込みや構えを始めた向きを、立て直しまで保つ
+	var player_offset := player.global_position.x - global_position.x
+	var distance := absf(player_offset)
+	if (
+		rank == Rank.NORMAL
+		and distance > FACING_DEAD_ZONE
+		and enforcer_approach_time <= 0.0
+		and not is_preparing_attack
+		and attack_active_time <= 0.0
+		and enforcer_recovery_time <= 0.0
+	):
+		facing_left = player_offset < 0.0
 
-	# 振り下ろし中：判定を出し続け、プレイヤーに 1 回だけ当てる
+	# 攻撃中：当たり判定が出ている間にプレイヤーに1回だけ当てる
 	if attack_active_time > 0.0:
 		velocity.x = 0
-		attack_active_time -= delta
-		if not attack_hit_done and is_player_in_attack_box():
+		attack_active_time = maxf(attack_active_time - delta, 0.0)
+		var contact_active := rank != Rank.NORMAL or get_enforcer_attack_frame() == ENFORCER_CONTACT_FRAME
+		if contact_active and not attack_hit_done and is_player_in_attack_box():
 			attack_hit_done = true
 			player.receive_attack(ATTACK_POWER[rank])
 		if attack_active_time <= 0.0:
 			attack_cooldown_time = ATTACK_COOLDOWN[rank]
+			if rank == Rank.NORMAL:
+				enforcer_recovery_time = ENFORCER_RECOVERY_TAIL_DURATION
+
+	# 打撃のあと、立て直しが終わるまでその場にとどまる
+	elif enforcer_recovery_time > 0.0:
+		velocity.x = 0.0
+		enforcer_recovery_time = maxf(enforcer_recovery_time - delta, 0.0)
 
 	# 溜め中：終わったら振り下ろす
 	elif is_preparing_attack:
@@ -243,33 +330,53 @@ func _physics_process(delta: float) -> void:
 		attack_windup_time -= delta
 		if attack_windup_time <= 0:
 			is_preparing_attack = false
-			attack_active_time = ATTACK_ACTIVE_DURATION
+			attack_active_time = ENFORCER_ATTACK_DURATION if rank == Rank.NORMAL else ATTACK_ACTIVE_DURATION
 			attack_hit_done = false
-			attack_anim_time = ATTACK_ANIM_DURATION
+			if rank != Rank.NORMAL:
+				attack_anim_time = ATTACK_ANIM_DURATION
 
 	# 振り終わり：攻撃の絵が終わるまでその場で止まる
 	elif attack_anim_time > 0.0:
 		velocity.x = 0
 
-	# 刃が届く位置にプレイヤーがいたら、止まって溜めを始める
+	# 踏み込み中：前足を着いて減速してから構えに入る
+	elif enforcer_approach_time > 0.0:
+		enforcer_approach_time = maxf(enforcer_approach_time - delta, 0.0)
+		velocity.x = enforcer_approach_speed * enforcer_approach_time / ENFORCER_APPROACH_DURATION
+		if is_zero_approx(enforcer_approach_time):
+			enforcer_approach_time = 0.0
+			velocity.x = 0.0
+			start_attack_windup()
+
+	# 攻撃の間合いに入り、走っていたら先に踏み込む
 	elif is_player_in_attack_box():
 		velocity.x = 0
 		if attack_cooldown_time <= 0:
-			is_preparing_attack = true
-			attack_windup_time = ATTACK_WINDUP[rank]
+			var direction := signf(player_offset)
+			var forward_speed := get_real_velocity().x * direction
+			var approach_distance := maxf(absf(player_offset) - ENFORCER_APPROACH_GAP, 0.0)
+			var approach_speed := minf(forward_speed, 2.0 * approach_distance / (ENFORCER_APPROACH_DURATION + delta))
+			if rank == Rank.NORMAL and is_on_floor() and approach_speed > ENFORCER_MIN_RUN_SPEED:
+				enforcer_approach_time = ENFORCER_APPROACH_DURATION
+				enforcer_approach_speed = approach_speed * direction
+				velocity.x = enforcer_approach_speed
+			else:
+				start_attack_windup()
 
 	# プレイヤーを追跡
 
-	elif distance <= DETECTION_RANGE[rank]:
-		# 真上や真下にいるときは追わない（左右が細かく入れ替わって、行ったり来たりしないように）
-		if distance > FACING_DEAD_ZONE:
-			velocity.x = signf(player.global_position.x - global_position.x) * SPEED[rank]
+	elif distance > FACING_DEAD_ZONE and distance <= DETECTION_RANGE[rank]:
+		var direction := signf(player_offset)
+		if rank == Rank.NORMAL:
+			var forward_speed := maxf(velocity.x * direction, 0.0)
+			velocity.x = direction * move_toward(forward_speed, SPEED[rank], ENFORCER_RUN_ACCELERATION * delta)
 		else:
-			velocity.x = 0
+			velocity.x = direction * SPEED[rank]
 
 	else:
 		velocity.x = 0
 
+	var travel_direction := signf(velocity.x)
 	# プレイヤーやほかの敵と重なっていたら、左右に少しずつ押し離す。
 	# 押される向きが進む向きと逆なら（前に仲間やプレイヤーがいる）、進むのをやめて押されるほうに従う。順番待ちのように並ぶ
 	var others := get_tree().get_nodes_in_group("enemies") + get_tree().get_nodes_in_group("player")
@@ -279,17 +386,30 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.x += push
 
-	# 絵は右向きに描いてあるので、プレイヤーが左にいれば反転する。真上や真下にいるときは向きを変えない
-	if distance > FACING_DEAD_ZONE:
-		enemy_sprite.flip_h = player.global_position.x < global_position.x
+	if rank != Rank.NORMAL:
+		if distance > FACING_DEAD_ZONE:
+			facing_left = player_offset < 0.0
+		update_animation(delta)
 
-	update_animation(delta)
-	update_sprite_color()
 	move_and_slide()
+	if rank == Rank.NORMAL:
+		# 壁や段差で止まった分を除き、実際に前進した距離だけコマを進める
+		update_enforcer_animation(delta, get_position_delta().x * travel_direction)
+	update_sprite_color()
+
+
+func start_attack_windup() -> void:
+	is_preparing_attack = true
+	attack_windup_time = ATTACK_WINDUP[rank]
 
 # アニメーション
 
 func update_animation(delta: float) -> void:
+	if rank == Rank.NORMAL:
+		update_enforcer_animation(delta)
+		return
+
+	enemy_sprite.flip_h = facing_left
 	if hit_anim_time > 0.0 or knockback_time > 0.0:
 		# 被弾：1 コマ目でのけぞり、2 コマ目で戻りかけたまま、ノックバックが終わるまで待つ
 		var hit_step := int((HIT_ANIM_DURATION - hit_anim_time) * ACTION_FPS)
@@ -302,7 +422,7 @@ func update_animation(delta: float) -> void:
 		show_frame(Anim.WINDUP, int(progress * ANIM_FRAME_COUNT[Anim.WINDUP]))
 	elif absf(velocity.x) > 1.0 and is_on_floor():
 		# 足が滑って見えないよう、歩く速さに合わせて絵の切り替えも速くする
-		walk_time += delta * SPEED[rank] / SPEED[Rank.NORMAL]
+		walk_time += delta * SPEED[rank] / SPEED[Rank.MID_BOSS]
 		show_frame(Anim.MOVE, int(walk_time * WALK_FPS) % ANIM_FRAME_COUNT[Anim.MOVE])
 		return
 	else:
@@ -317,6 +437,70 @@ func update_animation(delta: float) -> void:
 func show_frame(anim: Anim, step: int) -> void:
 	var last: int = ANIM_FRAME_COUNT[anim] - 1
 	enemy_sprite.frame = anim * enemy_sprite.hframes + clampi(step, 0, last)
+
+
+func update_enforcer_animation(delta: float, forward_distance: float = 0.0) -> void:
+	var texture: Texture2D = ENFORCER_MOVEMENT_LEFT if facing_left else ENFORCER_MOVEMENT_RIGHT
+	var columns: int = ENFORCER_MOVEMENT_COLUMNS
+	var rows: int = 2
+	var frame: int = 0
+	if is_entering:
+		# ワープのシェーダーには待機の単体画像を渡す
+		texture = ENFORCER_IDLE_LEFT if facing_left else ENFORCER_IDLE_RIGHT
+		columns = 1
+		rows = 1
+	elif enforcer_approach_time > 0.0:
+		texture = ENFORCER_APPROACH_LEFT if facing_left else ENFORCER_APPROACH_RIGHT
+		columns = ENFORCER_APPROACH_FRAMES
+		rows = 1
+		enforcer_run_distance = 0.0
+		enforcer_idle_time = 0.0
+		var progress := 1.0 - enforcer_approach_time / ENFORCER_APPROACH_DURATION
+		frame = mini(int(progress * ENFORCER_APPROACH_FRAMES), ENFORCER_APPROACH_FRAMES - 1)
+	elif (
+		enforcer_recovery_time > 0.0
+		or (attack_active_time > 0.0 and get_enforcer_attack_frame() == ENFORCER_ATTACK_FRAMES - 1)
+	):
+		texture = ENFORCER_RECOVERY_LEFT if facing_left else ENFORCER_RECOVERY_RIGHT
+		columns = ENFORCER_RECOVERY_FRAMES
+		rows = 1
+		if enforcer_recovery_time > 0.0:
+			frame = ENFORCER_RECOVERY_FRAMES - ceili(enforcer_recovery_time * ENFORCER_FPS)
+	elif is_preparing_attack or attack_active_time > 0.0:
+		texture = ENFORCER_ATTACK_LEFT if facing_left else ENFORCER_ATTACK_RIGHT
+		columns = ENFORCER_ATTACK_FRAMES
+		enforcer_run_distance = 0.0
+		enforcer_idle_time = 0.0
+		if is_preparing_attack:
+			var elapsed: float = ATTACK_WINDUP[rank] - attack_windup_time
+			frame = mini(int(elapsed * ENFORCER_FPS), ENFORCER_WINDUP_FRAMES - 1)
+		else:
+			frame = columns + get_enforcer_attack_frame()
+	elif is_on_floor() and forward_distance > ENFORCER_MIN_RUN_SPEED * delta:
+		texture = ENFORCER_RUN_LEFT if facing_left else ENFORCER_RUN_RIGHT
+		columns = ENFORCER_RUN_COLUMNS
+		enforcer_idle_time = 0.0
+		var frame_ends := ENFORCER_RUN_FRAME_ENDS_LEFT if facing_left else ENFORCER_RUN_FRAME_ENDS_RIGHT
+		enforcer_run_distance = fposmod(enforcer_run_distance + forward_distance / ENFORCER_SCALE, frame_ends[-1])
+		for step in frame_ends.size():
+			if enforcer_run_distance < frame_ends[step]:
+				frame = step % ENFORCER_RUN_FRAMES
+				break
+	else:
+		enforcer_run_distance = 0.0
+		enforcer_idle_time = fmod(enforcer_idle_time + delta, ENFORCER_IDLE_FRAMES / ENFORCER_IDLE_FPS)
+		frame = int(enforcer_idle_time * ENFORCER_IDLE_FPS)
+
+	if enemy_sprite.texture != texture:
+		enemy_sprite.texture = texture
+		enemy_sprite.hframes = columns
+		enemy_sprite.vframes = rows
+	enemy_sprite.frame = frame
+
+
+func get_enforcer_attack_frame() -> int:
+	var elapsed := ENFORCER_ATTACK_DURATION - attack_active_time
+	return mini(int(elapsed * ENFORCER_FPS), ENFORCER_ATTACK_FRAMES - 1)
 
 # 色の管理
 
@@ -362,7 +546,9 @@ func apply_knockback(source_position: Vector2, strength: float, duration: float)
 	knockback_duration = duration
 	knockback_time = duration
 
-	# 溜めと振り下ろしを中断
+	# 踏み込みから立て直しまでの動作を中断
+	enforcer_approach_time = 0.0
+	enforcer_recovery_time = 0.0
 	is_preparing_attack = false
 	attack_windup_time = 0.0
 	attack_active_time = 0.0
@@ -406,14 +592,15 @@ func die() -> void:
 
 	hp_bar.visible = false
 
-	# やられの絵を最後まで出してから、そのコマを割って飛び散らせ、敵の絵は隠す。
-	# クリア表示で World が一時停止しても止まらないよう、タイマーは一時停止中も進むもの（create_timer の既定）を使う
+	# やられの絵がある装甲兵は最後まで再生し、通常の警備サイボーグは今のコマを割る
 	enemy_sprite.modulate = original_color
-	for step in ANIM_FRAME_COUNT[Anim.DEATH]:
-		show_frame(Anim.DEATH, step)
-		await get_tree().create_timer(1.0 / ACTION_FPS).timeout
-		if not is_inside_tree():
-			return
+	if rank != Rank.NORMAL:
+		# クリア表示で World が一時停止しても、タイマーは進める
+		for step in ANIM_FRAME_COUNT[Anim.DEATH]:
+			show_frame(Anim.DEATH, step)
+			await get_tree().create_timer(1.0 / ACTION_FPS).timeout
+			if not is_inside_tree():
+				return
 	var shatter := ShatterEffect.new()
 	shatter.setup(enemy_sprite)
 	if rank == Rank.BOSS:
@@ -449,15 +636,17 @@ func get_body_center() -> Vector2:
 	return $CollisionShape2D.global_position
 
 
-## 向いている方向の刃の当たり判定（[constant ATTACK_BOX_SIZE]）に、プレイヤーの体が重なっているか
+## 向いている方向の攻撃の当たり判定に、プレイヤーの体が重なっているか
 func is_player_in_attack_box() -> bool:
-	var facing := -1.0 if enemy_sprite.flip_h else 1.0
+	var facing := -1.0 if facing_left else 1.0
+	var offset := ENFORCER_ATTACK_BOX_OFFSET if rank == Rank.NORMAL else ATTACK_BOX_OFFSET
 	var box := RectangleShape2D.new()
-	box.size = ATTACK_BOX_SIZE
+	box.size = ENFORCER_ATTACK_BOX_SIZE if rank == Rank.NORMAL else ATTACK_BOX_SIZE
 
 	var query := PhysicsShapeQueryParameters2D.new()
 	query.shape = box
-	query.transform = Transform2D(0.0, global_position + Vector2(ATTACK_BOX_OFFSET.x * facing, ATTACK_BOX_OFFSET.y))
+	query.collision_mask = CollisionLayers.PLAYER
+	query.transform = Transform2D(0.0, global_position + Vector2(offset.x * facing, offset.y))
 	query.exclude = [get_rid()]
 
 	for result in get_world_2d().direct_space_state.intersect_shape(query):

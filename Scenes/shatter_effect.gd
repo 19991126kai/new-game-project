@@ -55,7 +55,7 @@ func setup(sprite: Sprite2D) -> void:
 
 	var image := get_image(texture)
 	var frame_size := texture.get_size() / Vector2(sprite.hframes, sprite.vframes)
-	var frame_origin := Vector2(sprite.frame % sprite.hframes, sprite.frame / sprite.hframes) * frame_size
+	var frame_origin := Vector2(sprite.frame_coords) * frame_size
 	var center := frame_size / 2.0 - sprite.offset
 
 	for y in range(0, int(frame_size.y), PIECE_SIZE):

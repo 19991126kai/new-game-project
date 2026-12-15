@@ -135,8 +135,8 @@ func spawn_enemy(at: Vector2, rank: Enemy.Rank) -> void:
 	enemy.configure(rank)
 	enemy.defeated.connect(_on_enemy_defeated.bind(enemy))
 	enemy.damaged.connect(enemy_damaged.emit)
+	enemy.position = to_local(at)
 	add_child(enemy)
-	enemy.global_position = at
 	alive_enemies.append(enemy)
 
 
