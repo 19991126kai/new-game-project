@@ -13,7 +13,7 @@ AI コーディングアシスタント（Codex、ChatGPT、Claude Code など�
   - `main.gd`：ゲーム全体の進行役。部屋の入れ替えと暗転、HUD、撃破数と経験値、レベルアップ時の強化選択、一時停止、ゲームオーバーとリトライ
   - `Scenes/rooms/room.gd`（`Room`）：1 部屋分の処理。敵はウェーブ（`EnemySpawns/Wave*`）ごとに出す。各ウェーブには始まる地点の目印（`Trigger` という名前の Marker2D）を 1 つと出現位置（それ以外の Marker2D）を置き、前のウェーブを倒しきってからプレイヤーが目印の x を越えると次が出る（出現位置は目印の後ろに置いてもよい）。最後のウェーブを倒したら出口を開く。戦闘部屋のシーンは `Scenes/rooms/room_*.tscn`（`main.gd` の `ROOM_SCENES` からランダムに選ぶ）。ボス戦は必ずボス部屋 `Scenes/rooms/room_boss.tscn` で行い、最初のウェーブの最初の出現位置にボスが出る
   - `Scenes/terrain/terrain.gd`（`Terrain`）：地形 1 つ分。Polygon2D の形から、中身の模様・縁の絵（上向きの縁と、横・下向きの縁で別の絵）・当たり判定をまとめて作る。`one_way` ですり抜け床になる。部屋の床・壁・足場はすべてこれで作る（タイルは使わない）。部屋のカメラの範囲は、地形の形を合わせた範囲になる。地形・飾りの作り方と絵の規格は `Docs/terrain.md`
-  - `Scenes/rooms/room_exit.gd`（`RoomExit`）：部屋の出口。`is_hard_route` で強いルートかどうかを決める
+  - `Scenes/rooms/room_exit.gd`（`RoomExit`）：部屋の出口（ワープ装置）。`is_hard_route` で強いルートかどうかを決める。部屋をクリアすると開いて光の柱が立つ。戦闘部屋では、部屋の終わりのほうに NORMAL と HARD の 2 つを並べて置く
   - `player.gd`（`Player`）：移動、ジャンプ、ダッシュ（残像つき）、斬撃、射撃。攻撃ごとに「出している間も動けるか」を `BASE_MOVABLE_ATTACKS` で決める（スキルの `movable_attacks` でも動けるようにできる）
   - `attack_type.gd`（`AttackType`）：攻撃の種類（斬撃・射撃。打撃などはここに足す）
   - `damage.gd`（`Damage`）：攻撃力と防御力からダメージを決める（`Damage.roll()`）。攻撃力を「× `DEFENSE_SCALE` ÷ (`DEFENSE_SCALE` + 防御力)」で減らし、その ±`VARIANCE` でばらつかせ、会心なら会心ダメージの倍率を掛ける（会心かどうかは攻撃する側が `Damage.roll_critical()` で決める）。ダメージは受ける側が自分の防御力で計算する（敵は `receive_hit()`、プレイヤーは `receive_attack()` に攻撃力を渡す）。プレイヤーは斬撃と射撃の攻撃力を別々に持つ

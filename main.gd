@@ -336,16 +336,19 @@ func spawn_reward_items(drop_position: Vector2) -> void:
 	var row_width := REWARD_ITEM_SPACING * (skills.size() - 1)
 	var limits := current_room.get_camera_limits()
 	var left_x := drop_position.x - row_width / 2.0
-	for exit_position in current_room.get_exit_positions():
-		var near_exit := exit_position.x > left_x - REWARD_EXIT_CLEARANCE \
-				and exit_position.x < left_x + row_width + REWARD_EXIT_CLEARANCE
-		if not near_exit:
-			continue
-		# 出口が部屋の左半分にあれば右へ、右半分にあれば左へずらす
-		if exit_position.x < limits.get_center().x:
-			left_x = exit_position.x + REWARD_EXIT_CLEARANCE
-		else:
-			left_x = exit_position.x - REWARD_EXIT_CLEARANCE - row_width
+	var exit_positions := current_room.get_exit_positions()
+	# 出口が並んでいると、1 つ避けた先で別の出口に重なることがあるので、出口の数だけ見直す
+	for _pass in exit_positions.size():
+		for exit_position in exit_positions:
+			var near_exit := exit_position.x > left_x - REWARD_EXIT_CLEARANCE \
+					and exit_position.x < left_x + row_width + REWARD_EXIT_CLEARANCE
+			if not near_exit:
+				continue
+			# 出口が部屋の左半分にあれば右へ、右半分にあれば左へずらす
+			if exit_position.x < limits.get_center().x:
+				left_x = exit_position.x + REWARD_EXIT_CLEARANCE
+			else:
+				left_x = exit_position.x - REWARD_EXIT_CLEARANCE - row_width
 	left_x = clampf(left_x, limits.position.x + REWARD_EDGE_MARGIN, limits.end.x - REWARD_EDGE_MARGIN - row_width)
 
 	for i in skills.size():
